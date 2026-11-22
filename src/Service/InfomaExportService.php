@@ -7,6 +7,7 @@ use App\Entity\Kind;
 use App\Entity\KinderRechnung;
 use App\Entity\Rechnung;
 use App\Entity\Sepa;
+use App\Entity\Stammdaten;
 use DateTimeImmutable;
 
 final class InfomaExportService
@@ -36,9 +37,12 @@ final class InfomaExportService
                 if ($this->isZeroAmount($kinderRechnung->getSumme())) {
                     continue;
                 }
-                $lines[] = $this->generateFinanzbuchhaltungssatz($counter, $sepa, $kinderRechnung, $rechnung, $sachkonto, $kostenstelle, $kostentraeger);
-                $lines[] = $this->generateGegenkontosatz($counter, $sepa, $kinderRechnung, $rechnung, $sachkonto, $kostenstelle, $kostentraeger);
-                $counter++;
+                if ($kinderRechnung->getSumme() > 0){
+                    $lines[] = $this->generateFinanzbuchhaltungssatz($counter, $sepa, $kinderRechnung, $rechnung, $sachkonto, $kostenstelle, $kostentraeger);
+                    $lines[] = $this->generateGegenkontosatz($counter, $sepa, $kinderRechnung, $rechnung, $sachkonto, $kostenstelle, $kostentraeger);
+                    $counter++;
+                }
+
             }
         }
 
@@ -73,6 +77,7 @@ final class InfomaExportService
         string $kostentraeger,
     ): string
     {
+
         $rechnungsDatum = $rechnung->getCreatedAt();
         $kind = $kinderRechnung->getKind();
         $eltern = $rechnung->getStammdaten();
@@ -146,7 +151,7 @@ final class InfomaExportService
             'Ausgleich mit Lfd. Nr.'          => '',
             'BIC'                             => $eltern->getBic(),
             'IBAN'                            => $eltern->getIban(),
-            'Mandatsreferenz'                 => $this->generateMandatsreferenz($kind),
+            'Mandatsreferenz'                 => $this->generateMandatsreferenz($kind,$eltern),
             'Unterschrift Mandat'             => $eltern->getCreatedAt()->format('d.m.Y'),
             'Ländercode Bank'                 => '',
             'Prenotifikationsdatum'           => '',
@@ -236,9 +241,16 @@ final class InfomaExportService
     /**
      * Vorläufig: vorname nachname tracing id (auf 35 Zeichen abgeschnitten)
      */
-    private function generateMandatsreferenz(Kind $kind): string
+    private function generateMandatsreferenz(Kind $kind,Stammdaten $eltern): string
     {
-        $reference = "{$kind->getVorname()}_{$kind->getNachname()}_{$kind->getTracing()}";
+        $kundennummer = $eltern->getKundennummerForOrg($kind->getSchule()->getOrganisation()->getId());
+        if ($kundennummer){
+            $kundennummer = $kundennummer->getKundennummer();
+        }else{
+            $kundennummer = 'not-set';
+        }
+
+        $reference = "{$kundennummer}-510-{$kind->getVorname()}-{$kind->getNachname()}";
 
         return substr($reference, 0, 35);
     }
