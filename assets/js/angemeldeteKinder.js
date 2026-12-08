@@ -90,14 +90,14 @@ function getSim(start, end) {
 
 
 $(document).on('click', '.js-merge-children', function () {
-    var table = $(this).parent().nextAll('.table-responsive').first().find('table');
+    var button = $(this);
     // Checkboxes on other DataTables pages are not in the DOM, so query them through the DataTables API.
-    var ids = table.DataTable().$('.js-merge-select:checked').map(function () {
+    var ids = $(button.data('table')).DataTable().$('.js-merge-select:checked').map(function () {
         return this.value;
     }).get();
     if (ids.length < 2) {
-        alert('Bitte mindestens zwei Kinder auswählen.');
+        alert(button.data('min-selection-message'));
         return;
     }
-    window.location = $(this).data('url') + '?' + $.param({kind: ids});
+    window.location = button.data('url') + '?' + $.param({kind: ids});
 });

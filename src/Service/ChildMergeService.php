@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\File;
 use App\Entity\Kind;
+use App\Entity\Kundennummern;
 use App\Entity\Log;
 use App\Entity\Stammdaten;
 use App\Entity\User;
@@ -16,14 +17,9 @@ use App\Repository\StammdatenRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Merges children that were registered in separate households into one household.
- *
- * Kept children are re-attached to the target household in every version, so the
- * sibling formula (which counts children by eltern.tracing) applies retroactively.
- * Children marked as duplicates are deleted permanently; their invoices are re-linked
- * to the child they duplicate. Source households left without any child are deleted
- * as well; their invoices and payments move to the target household. The target household
- * ends up with exactly the uploaded documents the user chose to keep.
+ * Merges children registered in separate households into one target household.
+ * Every version of a moved child is re-attached, so the sibling formula (which counts
+ * children by eltern.tracing) applies retroactively.
  */
 final class ChildMergeService
 {
@@ -38,9 +34,8 @@ final class ChildMergeService
     }
 
     /**
-     * @param Kind[]                                    $keepChildren children to move into the target household
-     * @param list<array{duplicate: Kind, keep: Kind}> $duplicates   children to delete permanently, each with
-     *                                                                the kept child it duplicates
+     * @param Kind[]                                    $keepChildren  children that end up in the target household
+     * @param list<array{duplicate: Kind, keep: Kind}> $duplicates    children to delete, each with the kept child it duplicates
      * @param File[]                                    $keptDocuments documents the target household keeps
      */
     public function merge(Stammdaten $target, array $keepChildren, array $duplicates, array $keptDocuments, User $user): void
@@ -56,83 +51,19 @@ final class ChildMergeService
         $duplicateChildren = array_column($duplicates, 'duplicate');
 
         $this->entityManager->wrapInTransaction(function () use ($target, $keepChildren, $duplicates, $duplicateChildren, $keptDocuments, $user): void {
-            $targetVersions = $this->findCommittedVersions($target->getTracing());
+            $targetVersions = $this->stammdatenRepository->findCommittedVersionsByTracing($target->getTracing());
             $targetWorkingCopy = $this->stammdatenRepository->findWorkingCopyStammdatenByStammdaten($target);
             if ($targetVersions === [] || $targetWorkingCopy === null) {
                 throw new \RuntimeException('Target household has no committed version or working copy.');
             }
+            $allTargetVersions = [...$targetVersions, $targetWorkingCopy];
+            $sourceTracings = $this->sourceTracingsOf($target, [...$keepChildren, ...$duplicateChildren]);
 
-            /** @var array<string, true> $sourceTracings */
-            $sourceTracings = [];
-            foreach ([...$keepChildren, ...$duplicateChildren] as $child) {
-                $tracing = $child->getEltern()->getTracing();
-                if ($tracing !== $target->getTracing()) {
-                    $sourceTracings[$tracing] = true;
-                }
-            }
-
-            foreach ($keepChildren as $child) {
-                if ($child->getEltern()->getTracing() === $target->getTracing()) {
-                    continue;
-                }
-                foreach ($this->kindRepository->findBy(['tracing' => $child->getTracing()]) as $version) {
-                    $version->setEltern(
-                        $version->getEltern()->getCreatedAt() === null
-                            ? $targetWorkingCopy
-                            : $this->findTargetVersionFor($version, $targetVersions)
-                    );
-                }
-            }
-
-            $this->applyDocumentSelection([...$targetVersions, $targetWorkingCopy], $keptDocuments);
-
-            $duplicateVersions = [];
-            foreach ($duplicates as ['duplicate' => $child, 'keep' => $original]) {
-                foreach ($this->kindRepository->findBy(['tracing' => $child->getTracing()]) as $version) {
-                    // Invoices must keep at least one child (SepaDetailController reads kinder[0]),
-                    // so they move from the deleted duplicate to the child it duplicates.
-                    foreach ($version->getRechnungen()->toArray() as $invoice) {
-                        $version->removeRechnungen($invoice);
-                        $original->addRechnungen($invoice);
-                    }
-                    $this->deleteService->removeAutoBlockAssignment($version);
-                    $duplicateVersions[] = $version;
-                }
-            }
-            // Same ordering as DeleteSchoolYearChildrenService: auto assignments go first.
-            $this->entityManager->flush();
-
-            foreach ($duplicateVersions as $version) {
-                $this->deleteService->removeChildData($version);
-                $this->entityManager->remove($version);
-            }
-            $this->entityManager->flush();
-
-            $deletedHouseholds = [];
-            foreach (array_keys($sourceTracings) as $tracing) {
-                $sourceVersions = $this->stammdatenRepository->findBy(['tracing' => $tracing]);
-                $sourceIds = array_map(static fn (Stammdaten $s): int => $s->getId(), $sourceVersions);
-                if ($this->kindRepository->count(['eltern' => $sourceIds]) > 0) {
-                    // The household still has children that were not part of the merge.
-                    continue;
-                }
-
-                foreach ($sourceVersions as $source) {
-                    foreach ($this->rechnungRepository->findBy(['stammdaten' => $source]) as $invoice) {
-                        $invoice->setStammdaten($targetWorkingCopy);
-                    }
-                    foreach ($this->paymentRepository->findBy(['stammdaten' => $source]) as $payment) {
-                        $payment->setStammdaten($targetWorkingCopy);
-                    }
-                }
-                $this->entityManager->flush();
-
-                foreach ($sourceVersions as $source) {
-                    $this->deleteService->removeParentData($source);
-                    $this->entityManager->remove($source);
-                }
-                $deletedHouseholds[] = $tracing;
-            }
+            $this->moveChildrenToTarget($keepChildren, $target, $targetVersions, $targetWorkingCopy);
+            $this->applyDocumentSelection($allTargetVersions, $keptDocuments);
+            $this->adoptMissingAddressNumbers($sourceTracings, $allTargetVersions);
+            $this->deleteDuplicates($duplicates);
+            $deletedHouseholds = $this->dissolveEmptyHouseholds($sourceTracings, end($targetVersions));
 
             $this->entityManager->persist($this->createLog($target, $keepChildren, $duplicateChildren, $deletedHouseholds, $user));
             $this->entityManager->flush();
@@ -140,9 +71,40 @@ final class ChildMergeService
     }
 
     /**
-     * Gives every target version exactly the kept documents. All versions are updated because
-     * WorkflowAbschluss copies the documents of an older version forward on later commits.
-     * Documents that are not kept are only unlinked, the files themselves stay in storage.
+     * @param Kind[] $children
+     *
+     * @return string[] tracings of all involved households except the target
+     */
+    private function sourceTracingsOf(Stammdaten $target, array $children): array
+    {
+        $tracings = array_map(static fn (Kind $child): string => $child->getEltern()->getTracing(), $children);
+
+        return array_values(array_diff(array_unique($tracings), [$target->getTracing()]));
+    }
+
+    /**
+     * @param Kind[]       $children
+     * @param Stammdaten[] $targetVersions committed versions, ordered by startDate
+     */
+    private function moveChildrenToTarget(array $children, Stammdaten $target, array $targetVersions, Stammdaten $targetWorkingCopy): void
+    {
+        foreach ($children as $child) {
+            if ($child->getEltern()->getTracing() === $target->getTracing()) {
+                continue;
+            }
+            foreach ($this->kindRepository->findBy(['tracing' => $child->getTracing()]) as $version) {
+                $version->setEltern(
+                    $version->getEltern()->getCreatedAt() === null
+                        ? $targetWorkingCopy
+                        : $this->findTargetVersionFor($version, $targetVersions)
+                );
+            }
+        }
+    }
+
+    /**
+     * Not-kept documents are only unlinked; the files stay in storage. All versions are updated
+     * because WorkflowAbschluss carries documents forward from an older version.
      *
      * @param Stammdaten[] $targetVersions
      * @param File[]       $keptDocuments
@@ -162,32 +124,120 @@ final class ChildMergeService
     }
 
     /**
-     * @return Stammdaten[] committed versions ordered by startDate ascending
+     * Takes over address numbers for organisations the target has none for; existing target numbers win.
+     *
+     * @param string[]     $sourceTracings
+     * @param Stammdaten[] $targetVersions
      */
-    private function findCommittedVersions(string $tracing): array
+    private function adoptMissingAddressNumbers(array $sourceTracings, array $targetVersions): void
     {
-        return $this->stammdatenRepository->createQueryBuilder('s')
-            ->andWhere('s.tracing = :tracing')->setParameter('tracing', $tracing)
-            ->andWhere('s.created_at IS NOT NULL')
-            ->addOrderBy('s.startDate', 'ASC')
-            ->addOrderBy('s.created_at', 'ASC')
-            ->getQuery()
-            ->getResult();
+        $organisationsWithNumber = [];
+        foreach ($targetVersions as $version) {
+            foreach ($version->getKundennummerns() as $number) {
+                $organisationsWithNumber[$number->getOrganisation()->getId()] = true;
+            }
+        }
+
+        foreach ($sourceTracings as $tracing) {
+            foreach ($this->stammdatenRepository->findBy(['tracing' => $tracing]) as $source) {
+                foreach ($source->getKundennummerns() as $number) {
+                    $organisation = $number->getOrganisation();
+                    if (isset($organisationsWithNumber[$organisation->getId()])) {
+                        continue;
+                    }
+                    $organisationsWithNumber[$organisation->getId()] = true;
+                    foreach ($targetVersions as $version) {
+                        $copy = (new Kundennummern())
+                            ->setOrganisation($organisation)
+                            ->setStammdaten($version)
+                            ->setKundennummer((string) $number->getKundennummer());
+                        $version->addKundennummern($copy);
+                        $this->entityManager->persist($copy);
+                    }
+                }
+            }
+        }
     }
 
     /**
-     * Picks the target version valid at the child's start date, falling back to the earliest one.
+     * @param list<array{duplicate: Kind, keep: Kind}> $duplicates
+     */
+    private function deleteDuplicates(array $duplicates): void
+    {
+        $versionsToDelete = [];
+        foreach ($duplicates as ['duplicate' => $duplicate, 'keep' => $keptChild]) {
+            foreach ($this->kindRepository->findBy(['tracing' => $duplicate->getTracing()]) as $version) {
+                // An invoice without children breaks SepaDetailController, so it moves to the kept child.
+                foreach ($version->getRechnungen()->toArray() as $invoice) {
+                    $version->removeRechnungen($invoice);
+                    $keptChild->addRechnungen($invoice);
+                }
+                $this->deleteService->removeAutoBlockAssignment($version);
+                $versionsToDelete[] = $version;
+            }
+        }
+        // Auto assignments must be gone before the children are removed.
+        $this->entityManager->flush();
+
+        foreach ($versionsToDelete as $version) {
+            $this->deleteService->removeChildData($version);
+            $this->entityManager->remove($version);
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Deletes source households without remaining children; their invoices and payments move to the target.
      *
-     * @param Stammdaten[] $targetVersions ordered by startDate ascending
+     * @param string[] $sourceTracings
+     *
+     * @return string[] tracings of the deleted households
+     */
+    private function dissolveEmptyHouseholds(array $sourceTracings, Stammdaten $latestTargetVersion): array
+    {
+        $deleted = [];
+        foreach ($sourceTracings as $tracing) {
+            $versions = $this->stammdatenRepository->findBy(['tracing' => $tracing]);
+            $versionIds = array_map(static fn (Stammdaten $version): int => $version->getId(), $versions);
+            if ($this->kindRepository->count(['eltern' => $versionIds]) > 0) {
+                continue;
+            }
+
+            // SEPA export reads createdAt, so these must point to a committed version.
+            foreach ($versions as $version) {
+                foreach ($this->rechnungRepository->findBy(['stammdaten' => $version]) as $invoice) {
+                    $invoice->setStammdaten($latestTargetVersion);
+                }
+                foreach ($this->paymentRepository->findBy(['stammdaten' => $version]) as $payment) {
+                    $payment->setStammdaten($latestTargetVersion);
+                }
+            }
+            $this->entityManager->flush();
+
+            foreach ($versions as $version) {
+                $this->deleteService->removeParentData($version);
+                $this->entityManager->remove($version);
+            }
+            $deleted[] = $tracing;
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Returns the target version valid at the child's start date (the earliest if none is),
+     * or the latest version for children without a start date.
+     *
+     * @param Stammdaten[] $targetVersions committed versions, ordered by startDate
      */
     private function findTargetVersionFor(Kind $child, array $targetVersions): Stammdaten
     {
-        $match = $targetVersions[0];
         $childStart = $child->getStartDate();
         if ($childStart === null) {
-            return $targetVersions[count($targetVersions) - 1];
+            return end($targetVersions);
         }
 
+        $match = $targetVersions[0];
         foreach ($targetVersions as $version) {
             if ($version->getStartDate() !== null && $version->getStartDate() <= $childStart) {
                 $match = $version;

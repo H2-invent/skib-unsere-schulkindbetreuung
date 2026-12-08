@@ -1,17 +1,22 @@
 <h2 class="mb-4">{{ text }}</h2>
+{# This fragment is rendered twice on the page (list + changes), so ids need a unique prefix. #}
 {% set mergeIdPrefix = 'merge-' ~ random() %}
-{% if is_granted('ROLE_ORG_CHILD_MERGE') %}
+{% set canMerge = is_granted('ROLE_ORG_CHILD_MERGE') %}
+{% if canMerge %}
     <div class="mb-4">
-        <button type="button" class="btn btn-outline-primary js-merge-children" data-url="{{ path('child_merge_preview') }}">
+        <button type="button" class="btn btn-outline-primary js-merge-children"
+                data-url="{{ path('child_merge_preview') }}"
+                data-table="#{{ mergeIdPrefix }}-table"
+                data-min-selection-message="{% trans %}Bitte mindestens zwei Kinder auswählen.{% endtrans %}">
             {% trans %}Ausgewählte zusammenführen{% endtrans %}
         </button>
     </div>
 {% endif %}
 <div class="table-responsive">
-    <table class="table table-hover">
+    <table class="table table-hover" id="{{ mergeIdPrefix }}-table">
         <thead>
         <tr>
-            {% if is_granted('ROLE_ORG_CHILD_MERGE') %}
+            {% if canMerge %}
             <th></th>
             {% endif %}
             <th></th>
@@ -33,10 +38,9 @@
         {% for k in kinder %}
             {% set eltern = getEltern(k,date) %}
             <tr>
-                {% if is_granted('ROLE_ORG_CHILD_MERGE') %}
+                {% if canMerge %}
                 <td>
-                    {# MDBootstrap hides checkboxes without a matching <label for>. The random prefix keeps
-                       ids unique because this fragment is rendered twice on the page (list + changed). #}
+                    {# MDBootstrap hides checkboxes without a matching <label for>. #}
                     <div class="form-check d-inline-block pl-0">
                         <input type="checkbox" class="form-check-input js-merge-select" value="{{ k.id }}"
                                id="{{ mergeIdPrefix }}-{{ k.id }}">
@@ -105,7 +109,8 @@
 <script>
     $('.table').DataTable().destroy();
     $('.table').DataTable({
-            "order": [[6, "asc"]]
-        }
-    );
+        {# Sort by "Klasse"; the merge checkbox column shifts it by one. #}
+        order: [[{{ canMerge ? 7 : 6 }}, 'asc']],
+        columnDefs: [{{ canMerge ? "{targets: 0, orderable: false}" : '' }}]
+    });
 </script>

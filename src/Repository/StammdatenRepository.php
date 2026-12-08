@@ -168,4 +168,17 @@ class StammdatenRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @return Stammdaten[] committed versions ordered by startDate, then created_at
+     */
+    public function findCommittedVersionsByTracing(string $tracing): array
+    {
+        return $this->createQueryBuilder('s')
+            ->andWhere('s.tracing = :tracing')->setParameter('tracing', $tracing)
+            ->andWhere('s.created_at IS NOT NULL')
+            ->addOrderBy('s.startDate', 'ASC')
+            ->addOrderBy('s.created_at', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

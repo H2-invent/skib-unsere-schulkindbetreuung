@@ -38,14 +38,16 @@ final class ChildMergeController extends AbstractController
     public function preview(Request $request): Response
     {
         $this->denyAccessUnlessGranted(self::ROLE);
-        $children = $this->loadChildren($request->query->all('kind'));
+        $user = $this->currentUser();
+        $children = $this->loadChildren($request->query->all('kind'), $user);
         $households = $this->householdsOf($children);
 
         return $this->render('child_merge/preview.html.twig', [
             'children' => $children,
             'households' => $households,
+            'householdChildren' => $this->currentChildrenPerHousehold($households, $children),
             'documents' => $this->documentsOf($households),
-            'organisation' => $this->getOrganisationUser()->getOrganisation(),
+            'organisation' => $user->getOrganisation(),
         ]);
     }
 
@@ -57,81 +59,45 @@ final class ChildMergeController extends AbstractController
             throw new BadRequestHttpException('Invalid CSRF token.');
         }
 
-        /** @var array<int|string, string> $actions */
+        $user = $this->currentUser();
         $actions = $request->request->all('action');
-        $children = $this->loadChildren(array_keys($actions));
+        $children = $this->loadChildren(array_keys($actions), $user);
         $households = $this->householdsOf($children);
-        $organisation = $this->getOrganisationUser()->getOrganisation();
         $backToPreview = $this->redirectToRoute('child_merge_preview', ['kind' => array_keys($actions)]);
 
         if (!$request->request->getBoolean('confirm')) {
-            $this->addFlash('danger', $this->translator->trans('Bitte bestätigen Sie, dass gelöschte Datensätze nicht wiederhergestellt werden können.'));
-
-            return $backToPreview;
+            return $this->failWith('Bitte bestätigen Sie, dass gelöschte Datensätze nicht wiederhergestellt werden können.', $backToPreview);
         }
 
-        $target = $households[(int) $request->request->get('target')] ?? null;
-        if ($target === null) {
-            throw new BadRequestHttpException('Target household is not part of the selection.');
-        }
+        $target = $households[$request->request->getInt('target')]
+            ?? throw new BadRequestHttpException('Target household is not part of the selection.');
 
-        $childrenById = [];
-        foreach ($children as $child) {
-            $childrenById[$child->getId()] = $child;
-        }
-
-        $keep = [];
-        $duplicateOf = [];
-        foreach ($childrenById as $id => $child) {
-            $action = (string) ($actions[$id] ?? '');
-            if ($action === self::ACTION_KEEP) {
-                $keep[] = $child;
-            } elseif (str_starts_with($action, self::ACTION_DUPLICATE_PREFIX)) {
-                $originalId = (int) substr($action, strlen(self::ACTION_DUPLICATE_PREFIX));
-                $duplicateOf[$id] = $childrenById[$originalId]
-                    ?? throw new BadRequestHttpException('Duplicate references a child outside the selection.');
-            } else {
-                throw new BadRequestHttpException('Unknown action for child ' . $id);
-            }
-        }
-
-        $duplicates = [];
-        foreach ($duplicateOf as $id => $original) {
-            if (!in_array($original, $keep, true)) {
-                $this->addFlash('danger', $this->translator->trans('Ein Duplikat muss auf ein Kind verweisen, das übernommen wird.'));
-
-                return $backToPreview;
-            }
-            $duplicates[] = ['duplicate' => $childrenById[$id], 'keep' => $original];
-        }
-
+        [$keep, $duplicates] = $this->parseChildActions($actions, $children);
         if ($keep === []) {
-            $this->addFlash('danger', $this->translator->trans('Mindestens ein Kind muss übernommen werden.'));
-
-            return $backToPreview;
+            return $this->failWith('Mindestens ein Kind muss übernommen werden.', $backToPreview);
+        }
+        foreach ($duplicates as $pair) {
+            if (!in_array($pair['keep'], $keep, true)) {
+                return $this->failWith('Ein Duplikat muss auf ein Kind verweisen, das übernommen wird.', $backToPreview);
+            }
         }
 
-        $documents = $this->documentsOf($households);
-        $keptDocuments = [];
-        foreach (array_map('intval', $request->request->all('document')) as $fileId) {
-            $keptDocuments[] = $documents[$fileId]['file']
-                ?? throw new BadRequestHttpException('Document does not belong to the selected households.');
-        }
+        $keptDocuments = $this->keptDocumentsFrom($request, $households);
 
-        $this->childMergeService->merge($target, $keep, $duplicates, $keptDocuments, $this->getOrganisationUser());
+        $this->childMergeService->merge($target, $keep, $duplicates, $keptDocuments, $user);
         $this->addFlash('success', $this->translator->trans('Die Kinder wurden erfolgreich zusammengeführt.'));
 
-        return $this->redirectToRoute('child_show', ['id' => $organisation->getId()]);
+        return $this->redirectToRoute('child_show', ['id' => $user->getOrganisation()->getId()]);
     }
 
     /**
-     * Loads the selected children and ensures they may be merged by the current user.
+     * Loads the selected children and ensures the user may merge them.
      *
      * @param array<int|string> $ids
      *
      * @return Kind[]
      */
-    private function loadChildren(array $ids): array
+    private function loadChildren(array $ids, User $user): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         if (count($ids) < 2) {
@@ -143,12 +109,17 @@ final class ChildMergeController extends AbstractController
             throw $this->createNotFoundException('Child not found.');
         }
 
-        $organisation = $this->getOrganisationUser()->getOrganisation();
+        $organisation = $user->getOrganisation();
+        // Same scoping as ChildSearchService: users with assigned schools only see those.
+        $allowedSchools = count($user->getSchulen()) > 0 ? $user->getSchulen()->toArray() : null;
         $schoolYears = [];
         $tracings = [];
         foreach ($children as $child) {
             if ($organisation === null || $child->getSchule()?->getOrganisation() !== $organisation) {
                 throw $this->createAccessDeniedException('Child does not belong to your organisation.');
+            }
+            if ($allowedSchools !== null && !in_array($child->getSchule(), $allowedSchools, true)) {
+                throw $this->createAccessDeniedException('Child does not belong to one of your schools.');
             }
             if ($child->getEltern()?->getCreatedAt() === null) {
                 throw new BadRequestHttpException('Only committed registrations can be merged.');
@@ -168,9 +139,64 @@ final class ChildMergeController extends AbstractController
     }
 
     /**
+     * Turns the posted "keep" / "duplicate:<id>" values into the kept children and the duplicate pairs.
+     *
+     * @param array<int|string, mixed> $actions
+     * @param Kind[]                   $children
+     *
+     * @return array{0: Kind[], 1: list<array{duplicate: Kind, keep: Kind}>}
+     */
+    private function parseChildActions(array $actions, array $children): array
+    {
+        $childrenById = [];
+        foreach ($children as $child) {
+            $childrenById[$child->getId()] = $child;
+        }
+
+        $keep = [];
+        $duplicates = [];
+        foreach ($childrenById as $id => $child) {
+            $action = (string) ($actions[$id] ?? '');
+            if ($action === self::ACTION_KEEP) {
+                $keep[] = $child;
+            } elseif (str_starts_with($action, self::ACTION_DUPLICATE_PREFIX)) {
+                $keptId = (int) substr($action, strlen(self::ACTION_DUPLICATE_PREFIX));
+                $duplicates[] = [
+                    'duplicate' => $child,
+                    'keep' => $childrenById[$keptId]
+                        ?? throw new BadRequestHttpException('Duplicate references a child outside the selection.'),
+                ];
+            } else {
+                throw new BadRequestHttpException('Unknown action for child ' . $id);
+            }
+        }
+
+        return [$keep, $duplicates];
+    }
+
+    /**
+     * @param array<int, Stammdaten> $households
+     *
+     * @return File[]
+     */
+    private function keptDocumentsFrom(Request $request, array $households): array
+    {
+        $documents = $this->documentsOf($households);
+
+        return array_map(
+            static fn (int $fileId): File => $documents[$fileId]['file']
+                ?? throw new BadRequestHttpException('Document does not belong to the selected households.'),
+            array_map('intval', $request->request->all('document'))
+        );
+    }
+
+    /**
+     * Children of one household can point to different versions, so households are
+     * deduplicated by tracing; the first version seen represents the household.
+     *
      * @param Kind[] $children
      *
-     * @return array<int, Stammdaten> households keyed by the id of the displayed version
+     * @return array<int, Stammdaten> keyed by the id of the representing version
      */
     private function householdsOf(array $children): array
     {
@@ -185,6 +211,22 @@ final class ChildMergeController extends AbstractController
         }
 
         return $households;
+    }
+
+    /**
+     * @param array<int, Stammdaten> $households
+     * @param Kind[]                 $children   the selected children, used to find the school year
+     *
+     * @return array<int, Kind[]> keyed by household id
+     */
+    private function currentChildrenPerHousehold(array $households, array $children): array
+    {
+        $stichtag = $children[0]->getSchuljahr()?->getBis() ?? new \DateTime();
+
+        return array_map(
+            fn (Stammdaten $household): array => $this->kindRepository->findKinderProStammdatenAnStichtag($household, $stichtag),
+            $households
+        );
     }
 
     /**
@@ -208,7 +250,14 @@ final class ChildMergeController extends AbstractController
         return $documents;
     }
 
-    private function getOrganisationUser(): User
+    private function failWith(string $message, Response $redirect): Response
+    {
+        $this->addFlash('danger', $this->translator->trans($message));
+
+        return $redirect;
+    }
+
+    private function currentUser(): User
     {
         $user = $this->getUser();
         if (!$user instanceof User) {

@@ -25,6 +25,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * Permanently removes personal data belonging to the children of one school year.
  *
  * Zeitblock entities are deliberately only detached and are never removed.
+ *
+ * The remove* helpers are also used by ChildMergeService to delete duplicates and dissolved households.
  */
 final class DeleteSchoolYearChildrenService
 {
