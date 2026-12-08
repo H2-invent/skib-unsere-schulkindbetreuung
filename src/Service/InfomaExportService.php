@@ -150,7 +150,7 @@ final class InfomaExportService
             'Ursachencode'                    => '',
             'Ausgleich mit Lfd. Nr.'          => '',
             'BIC'                             => $eltern->getBic(),
-            'IBAN'                            => $eltern->getIban(),
+            'IBAN'                            => str_replace(' ','',$eltern->getIban()),
             'Mandatsreferenz'                 => $this->generateMandatsreferenz($kind,$eltern),
             'Unterschrift Mandat'             => $eltern->getCreatedAt()->format('d.m.Y'),
             'Ländercode Bank'                 => '',

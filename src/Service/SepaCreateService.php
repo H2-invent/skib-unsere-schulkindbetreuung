@@ -220,7 +220,7 @@ class SepaCreateService
         $rechnung->setSepaType($type);
         $stammdaten = $this->elternService->getElternForSpecificTimeAndStammdaten($stammdaten, $dateTime);
         $kinder = $this->elternService->getKinderProStammdatenAnEinemZeitpunkt($stammdaten, $dateTime);
-
+        $rechnung->setStammdaten($stammdaten);
         foreach ($kinder as $kind) {
 
             foreach ($kind->getRealZeitblocks() as $data) {
@@ -246,8 +246,7 @@ class SepaCreateService
         $childInvoice = (new KinderRechnung())
             ->setKind($child)
             ->setRechnung($rechnung)
-            ->setSumme($calculation)
-        ;
+            ->setSumme($calculation);
 
         $rechnung->addKinder($child);
         $rechnung->addKinderRechnung($childInvoice);
