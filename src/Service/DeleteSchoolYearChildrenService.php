@@ -89,7 +89,7 @@ final class DeleteSchoolYearChildrenService
         });
     }
 
-    private function removeChildData(Kind $child): void
+    public function removeChildData(Kind $child): void
     {
         foreach ($child->getZeitblocks()->toArray() as $block) {
             $block->removeKind($child);
@@ -121,7 +121,7 @@ final class DeleteSchoolYearChildrenService
         }
     }
 
-    private function removeAutoBlockAssignment(Kind $child): void
+    public function removeAutoBlockAssignment(Kind $child): void
     {
         $assignment = $this->autoBlockAssignmentChildRepository->findOneBy(['kind' => $child]);
         if ($assignment !== null) {
@@ -131,7 +131,7 @@ final class DeleteSchoolYearChildrenService
         }
     }
 
-    private function removeParentData(Stammdaten $parent): void
+    public function removeParentData(Stammdaten $parent): void
     {
         $parentDataRepositories = [
             $this->rechnungRepository,

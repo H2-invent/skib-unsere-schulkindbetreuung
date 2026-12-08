@@ -41,6 +41,7 @@ class AdminUserType extends AbstractType
             'ROLE_ORG_SHOOL' => 'ROLE_ORG_SHOOL',
             'ROLE_ORG_NEWS' => 'ROLE_ORG_NEWS',
             'ROLE_ORG_CHILD_DELETE' => 'ROLE_ORG_CHILD_DELETE',
+            'ROLE_ORG_CHILD_MERGE' => 'ROLE_ORG_CHILD_MERGE',
             'ROLE_ORG_ACCEPT_CHILD' => 'ROLE_ORG_ACCEPT_CHILD',
             'ROLE_ORG_BLOCK_DEACTIVATE' => 'ROLE_ORG_BLOCK_DEACTIVATE',
             'ROLE_ORG_SEE_PRICE' => 'ROLE_ORG_SEE_PRICE',

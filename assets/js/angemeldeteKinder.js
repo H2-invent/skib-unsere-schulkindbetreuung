@@ -88,3 +88,16 @@ function getSim(start, end) {
     $('#childTableSimulation').load(searchUrl, searchSim);
 }
 
+
+$(document).on('click', '.js-merge-children', function () {
+    var table = $(this).parent().nextAll('.table-responsive').first().find('table');
+    // Checkboxes on other DataTables pages are not in the DOM, so query them through the DataTables API.
+    var ids = table.DataTable().$('.js-merge-select:checked').map(function () {
+        return this.value;
+    }).get();
+    if (ids.length < 2) {
+        alert('Bitte mindestens zwei Kinder auswählen.');
+        return;
+    }
+    window.location = $(this).data('url') + '?' + $.param({kind: ids});
+});
