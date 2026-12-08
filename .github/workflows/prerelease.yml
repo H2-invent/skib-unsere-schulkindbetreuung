@@ -7,8 +7,9 @@ on:
   push:
     branches:
       - staging
-      - hotfix/**
       - dev
+      - hotfix/**
+  pull_request:
 
 jobs:
   version:
