@@ -39,6 +39,8 @@ final class ChildMergeController extends AbstractController
     {
         $this->denyAccessUnlessGranted(self::ROLE);
         $user = $this->currentUser();
+        $this->assertFeatureEnabled($user);
+
         $children = $this->loadChildren($request->query->all('kind'), $user);
         $households = $this->householdsOf($children);
 
@@ -60,6 +62,8 @@ final class ChildMergeController extends AbstractController
         }
 
         $user = $this->currentUser();
+        $this->assertFeatureEnabled($user);
+
         $actions = $request->request->all('action');
         $children = $this->loadChildren(array_keys($actions), $user);
         $households = $this->householdsOf($children);
@@ -88,6 +92,14 @@ final class ChildMergeController extends AbstractController
         $this->addFlash('success', $this->translator->trans('Die Kinder wurden erfolgreich zusammengeführt.'));
 
         return $this->redirectToRoute('child_show', ['id' => $user->getOrganisation()->getId()]);
+    }
+
+    private function assertFeatureEnabled(User $user): void
+    {
+        $stadt = $user->getOrganisation()?->getStadt() ?? $user->getStadt();
+        if ($stadt === null || !$stadt->isSettingsFeatureChildMerge()) {
+            throw $this->createAccessDeniedException('Feature not enabled');
+        }
     }
 
     /**

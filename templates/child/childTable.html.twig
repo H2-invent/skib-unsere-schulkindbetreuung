@@ -1,7 +1,7 @@
 <h2 class="mb-4">{{ text }}</h2>
 {# This fragment is rendered twice on the page (list + changes), so ids need a unique prefix. #}
 {% set mergeIdPrefix = 'merge-' ~ random() %}
-{% set canMerge = is_granted('ROLE_ORG_CHILD_MERGE') %}
+{% set canMerge = is_granted('ROLE_ORG_CHILD_MERGE') and featureChildMergeEnabled %}
 {% if canMerge %}
     <div class="mb-4">
         <button type="button" class="btn btn-outline-primary js-merge-children"

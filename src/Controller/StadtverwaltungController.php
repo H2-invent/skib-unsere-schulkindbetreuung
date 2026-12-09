@@ -110,6 +110,7 @@ class StadtverwaltungController extends AbstractController
             $form->remove('settingEncryptEmailAttachment');
             $form->remove('settingsFeatureLateRegistrationFinishMail');
             $form->remove('settingsFeatureLiveScoring');
+            $form->remove('settingsFeatureChildMerge');
        }
 
         $form->handleRequest($request);

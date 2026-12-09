@@ -38,7 +38,7 @@ class Organisation implements TranslatableInterface
     #[ORM\OneToMany(targetEntity: \App\Entity\Schule::class, mappedBy: 'organisation')]
     private $schule;
 
-    #[ORM\ManyToOne(targetEntity: \App\Entity\Stadt::class, inversedBy: 'organisations')]
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Stadt::class, fetch: 'EAGER', inversedBy: 'organisations')]
     private $stadt;
 
     #[Groups(['assign_formula_sample'])]

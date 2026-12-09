@@ -8,6 +8,7 @@ use App\Entity\Kind;
 use App\Entity\Organisation;
 use App\Entity\Schule;
 use App\Entity\Stammdaten;
+use App\Entity\User;
 use App\Entity\Zeitblock;
 use App\Form\Type\InternNoticeType;
 use App\Service\ChildExcelService;
@@ -263,7 +264,8 @@ class ChildController extends AbstractController
         return $this->render('child/childTable.html.twig', [
             'kinder' => $kinderU,
             'text' => $text,
-            'date' => $endDate ?: $startDate
+            'date' => $endDate ?: $startDate,
+            'featureChildMergeEnabled' => $organisation->getStadt()?->isSettingsFeatureChildMerge() ?? false,
         ]);
     }
 

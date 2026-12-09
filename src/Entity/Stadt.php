@@ -352,6 +352,9 @@ class Stadt implements TranslatableInterface
     private ?bool $settingsFeatureLiveScoring = false;
 
     #[ORM\Column(options: ['default' => false])]
+    private ?bool $settingsFeatureChildMerge = false;
+
+    #[ORM\Column(options: ['default' => false])]
     private ?bool $settingsAlternativeRegistrationForm = false;
 
     #[ORM\Column(length: 1027, nullable: true)]
@@ -1683,6 +1686,18 @@ class Stadt implements TranslatableInterface
     public function setSettingsFeatureLiveScoring(bool $settingsFeatureLiveScoring): self
     {
         $this->settingsFeatureLiveScoring = $settingsFeatureLiveScoring;
+
+        return $this;
+    }
+
+    public function isSettingsFeatureChildMerge(): ?bool
+    {
+        return $this->settingsFeatureChildMerge;
+    }
+
+    public function setSettingsFeatureChildMerge(bool $settingsFeatureChildMerge): self
+    {
+        $this->settingsFeatureChildMerge = $settingsFeatureChildMerge;
 
         return $this;
     }
