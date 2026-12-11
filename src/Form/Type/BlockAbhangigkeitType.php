@@ -30,7 +30,12 @@ class BlockAbhangigkeitType extends AbstractType
             ->add('vorganger', EntityType::class, [
                 'class' => Zeitblock::class,
                 'choice_label' => function (Zeitblock $zeitblock) {
-                    return $zeitblock->getVon()->format('H:i') . '-' . $zeitblock->getBis()->format('H:i');
+                    $label = "{$zeitblock->getVon()->format('H:i')}-{$zeitblock->getBis()->format('H:i')}";
+                    $blockbezeichnung = $zeitblock->translate()->getBlockbezeichnung();
+                    if ($blockbezeichnung) {
+                        $label .= " ({$blockbezeichnung})";
+                    }
+                    return $label;
                 },
                 'placeholder' => 'Ganztag oder Halbtag muss gewählt sein',
                 'label' => 'Muss auch gewählt sein (strg halten für Mehrfachauswahl)',
@@ -38,7 +43,7 @@ class BlockAbhangigkeitType extends AbstractType
                 'multiple' => true,
                 'expanded' => false,
                 'choices' => $options['blocks'],
-                'group_by' => function (Zeitblock $zeitblock, $key, $value) {
+                'group_by' => function (Zeitblock $zeitblock) {
                     return $zeitblock->getWochentagString();
                 },
                 'property_path' => $vorgangerProperty,
