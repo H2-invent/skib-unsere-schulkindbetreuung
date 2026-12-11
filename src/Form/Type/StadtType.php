@@ -292,6 +292,10 @@ class StadtType extends AbstractType
                 CheckboxType::class,
                 ['required' => false, 'label' => 'Feature: Live Scoring', 'translation_domain' => 'form']
             )
+            ->add('settingsFeatureChildMerge',
+                CheckboxType::class,
+                ['required' => false, 'label' => 'Feature: Stammdaten Merge', 'translation_domain' => 'form']
+            )
             ->add('settingsAlternativeRegistrationForm',
                 CheckboxType::class,
                 ['required' => false, 'label' => 'Eigenes Anmeldungs-/Änderungsformular nutzen', 'translation_domain' => 'form']

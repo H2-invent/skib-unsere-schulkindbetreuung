@@ -1,0 +1,315 @@
+{% extends 'adminBase.html.twig' %}
+
+{% block style %}
+    {{ parent() }}
+    <style>
+        /* Household selection cards: the radio is hidden, the card (its label) shows the state. */
+        .merge-household-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Reset MDBootstrap's "radio + label" styling (padding, fixed height, drawn circle). */
+        .merge-household-option input[type="radio"] + label.merge-household {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            height: auto;
+            margin: 0;
+            padding: 1.25rem;
+            font-size: inherit;
+            line-height: 1.5;
+            color: inherit;
+            cursor: pointer;
+            user-select: none;
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 0.5rem;
+            transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+        }
+
+        .merge-household-option input[type="radio"] + label.merge-household::before,
+        .merge-household-option input[type="radio"] + label.merge-household::after {
+            display: none;
+        }
+
+        .merge-household-option label.merge-household:hover {
+            border-color: #bdbdbd;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .merge-household-option input[type="radio"]:focus-visible + label.merge-household {
+            outline: 3px solid rgba(66, 133, 244, 0.4);
+            outline-offset: 2px;
+        }
+
+        .merge-household-option input[type="radio"]:checked + label.merge-household {
+            border-color: var(--primary, #4285f4);
+            background-color: rgba(66, 133, 244, 0.05);
+            box-shadow: 0 2px 12px rgba(66, 133, 244, 0.2);
+        }
+
+        /* The theme shrinks every span inside .dashboard-counts by 0.9em, which compounds when nested. */
+        .merge-household span {
+            font-size: inherit;
+        }
+
+        .merge-household__header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .merge-household .merge-household__name {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .merge-household .merge-household__badge {
+            display: inline-flex;
+            font-size: 0.8em;
+            align-items: center;
+            visibility: hidden;
+            color: #fff;
+            background-color: var(--primary, #4285f4);
+        }
+
+        .merge-household__badge .material-icons {
+            font-size: 1rem;
+        }
+
+        .merge-household-option input[type="radio"]:checked + label .merge-household__badge {
+            visibility: visible;
+        }
+
+        .merge-household__row {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+
+        .merge-household__row > .material-icons {
+            flex-shrink: 0;
+            margin-right: 0.75rem;
+            font-size: 1.2rem;
+            color: #9e9e9e;
+        }
+
+        .merge-household .merge-household__number {
+            font-size: 0.9em;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* MDBootstrap forces white badge text with !important. */
+        .merge-household__chip,
+        .merge-household__number {
+            font-weight: normal;
+            color: #424242 !important;
+            box-shadow: none;
+        }
+
+        .merge-household .merge-household__chip {
+            margin: 0 0.25rem 0.25rem 0;
+            font-size: 0.85em;
+            background-color: #eeeeee;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="dashboard-counts section-padding">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header">
+                    <h1>{% trans %}Kinder zusammenführen{% endtrans %}</h1>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{{ path('child_merge_execute') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('child_merge') }}">
+
+                        <h4 class="mb-1">{% trans %}Elterndaten übernehmen von{% endtrans %}</h4>
+                        <p class="text-muted mb-3">{% trans %}Klicken Sie auf den Haushalt, dessen Elterndaten erhalten bleiben sollen.{% endtrans %}</p>
+                        <div class="row mb-4" role="radiogroup">
+                            {% for id, h in households %}
+                                {% set number = h.kundennummerForOrg(organisation.id) %}
+                                <div class="col-lg-6 col-xl-4 mb-3 d-flex flex-column merge-household-option">
+                                    {# The radio is visually hidden; the whole card is its label. #}
+                                    <input type="radio" id="merge-target-{{ id }}" name="target" value="{{ id }}"
+                                           required {{ loop.first ? 'checked' }}>
+                                    <label class="merge-household" for="merge-target-{{ id }}">
+                                        <span class="merge-household__header">
+                                            <span class="merge-household__name">{{ h.vorname }} {{ h.name }}</span>
+                                            <span class="badge merge-household__badge">
+                                                <i class="material-icons">check</i>
+                                            </span>
+                                        </span>
+                                        <span class="merge-household__row">
+                                            <i class="material-icons">tag</i>
+                                            <span>
+                                                {% trans %}Adressnummer{% endtrans %}:
+                                                {% if number %}
+                                                    <span class="badge badge-light merge-household__number">{{ number.kundennummer }}</span>
+                                                {% else %}
+                                                    <span class="text-muted">{% trans %}keine{% endtrans %}</span>
+                                                {% endif %}
+                                            </span>
+                                        </span>
+                                        <span class="merge-household__row">
+                                            <i class="material-icons">home</i>
+                                            <span>
+                                                {{ h.strasse }}{% if h.adresszusatz %}, {{ h.adresszusatz }}{% endif %}<br>
+                                                {{ h.plz }} {{ h.stadt }}
+                                            </span>
+                                        </span>
+                                        <span class="merge-household__row">
+                                            <i class="material-icons">phone</i>
+                                            <span>{{ h.phoneNumber ?: '–' }}</span>
+                                        </span>
+                                        <span class="merge-household__row">
+                                            <i class="material-icons">email</i>
+                                            <span class="text-break">{{ h.email ?: '–' }}</span>
+                                        </span>
+                                        <span class="merge-household__row">
+                                            <i class="material-icons">child_care</i>
+                                            <span>
+                                                {% for k in householdChildren[id] %}
+                                                    <span class="badge badge-pill merge-household__chip">{{ k.vorname }} {{ k.nachname }}</span>
+                                                {% else %}
+                                                    <span class="text-muted">–</span>
+                                                {% endfor %}
+                                            </span>
+                                        </span>
+                                        {% if h.geschwisters|length > 0 %}
+                                            <span class="merge-household__row">
+                                                <i class="material-icons">people</i>
+                                                <span>
+                                                    <span class="d-block text-muted small">{% trans %}Angegebene Geschwister{% endtrans %}</span>
+                                                    {% for g in h.geschwisters %}
+                                                        <span class="d-block">
+                                                            {{ g.vorname }} {{ g.nachname }}
+                                                            {% for doc in g.file %}
+                                                                <a class="small ml-1" href="{{ path('login_download_file', {'fileName': doc.fileName}) }}"
+                                                                   target="_blank"><i class="fa fa-download"></i> {{ doc.originalName }}</a>
+                                                            {% endfor %}
+                                                        </span>
+                                                    {% endfor %}
+                                                </span>
+                                            </span>
+                                        {% endif %}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <h4>{% trans %}Kinder{% endtrans %}</h4>
+                        <div class="table-responsive mb-4">
+                            <table class="table">
+                                <thead>
+                                <tr>
+                                    <th>{% trans %}Kind{% endtrans %}</th>
+                                    <th>{% trans %}Geburtsdatum{% endtrans %}</th>
+                                    <th>{% trans %}Erziehungsberechtigter{% endtrans %}</th>
+                                    <th>{% trans %}Schule{% endtrans %}</th>
+                                    <th>{% trans %}Klasse{% endtrans %}</th>
+                                    <th>{% trans %}Betreuungszeiten{% endtrans %}</th>
+                                    <th>{% trans %}Aktion{% endtrans %}</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for k in children %}
+                                    <tr>
+                                        <td>{{ k.vorname }} {{ k.nachname }}</td>
+                                        <td>{{ k.geburtstag ? k.geburtstag|date('d.m.Y') }}</td>
+                                        <td>{{ k.eltern.vorname }} {{ k.eltern.name }}</td>
+                                        <td>{{ k.schule.name }}</td>
+                                        <td>{{ k.klasseString }}</td>
+                                        <td>
+                                            {% for z in k.realZeitblocks %}
+                                                {{ z.wochentagStringShort }} {{ z.von|date('H:i') }}–{{ z.bis|date('H:i') }}{% if not loop.last %}<br>{% endif %}
+                                            {% endfor %}
+                                        </td>
+                                        <td>
+                                            <select class="form-control" name="action[{{ k.id }}]">
+                                                <option value="keep">{% trans %}Übernehmen{% endtrans %}</option>
+                                                {% for other in children|filter(o => o.id != k.id) %}
+                                                    <option value="duplicate:{{ other.id }}">
+                                                        {% trans with {'%name%': other.vorname ~ ' ' ~ other.nachname} %}Duplikat von %name% – löschen{% endtrans %}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h4>{% trans %}Dokumente{% endtrans %}</h4>
+                        <p class="text-muted">{% trans %}Nur die angehakten Dokumente werden beim gewählten Haushalt behalten.{% endtrans %}</p>
+                        <div class="table-responsive mb-4">
+                            <table class="table">
+                                <thead>
+                                <tr>
+                                    <th>{% trans %}Behalten{% endtrans %}</th>
+                                    <th>{% trans %}Dokument{% endtrans %}</th>
+                                    <th>{% trans %}Haushalt{% endtrans %}</th>
+                                    <th>{% trans %}Hochgeladen am{% endtrans %}</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for id, d in documents %}
+                                    <tr>
+                                        <td>
+                                            <div class="form-check pl-0">
+                                                <input type="checkbox" class="form-check-input" id="merge-document-{{ id }}"
+                                                       name="document[]" value="{{ id }}" checked>
+                                                <label class="form-check-label" for="merge-document-{{ id }}"></label>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <a href="{{ path('login_download_file', {'fileName': d.file.fileName}) }}" target="_blank">
+                                                <i class="fa fa-download"></i> {{ d.file.originalName }}
+                                            </a>
+                                        </td>
+                                        <td>{{ d.household.vorname }} {{ d.household.name }}</td>
+                                        <td>{{ d.file.createdAt ? d.file.createdAt|date('d.m.Y') }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td>{% trans %}Keine Dokumente vorhanden.{% endtrans %}</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p class="text-muted">
+                            {% trans %}Angegebene Geschwister gehören zu den Elterndaten und werden nur aus dem gewählten Haushalt übernommen. Rechnungen eines gelöschten Duplikats werden dem Kind zugeordnet, von dem es ein Duplikat ist.{% endtrans %}
+                        </p>
+
+                        <div class="alert alert-warning">
+                            <div class="form-check pl-0">
+                                <input type="checkbox" class="form-check-input" id="merge-confirm" name="confirm" value="1" required>
+                                <label class="form-check-label" for="merge-confirm">
+                                    {% trans %}Mir ist bewusst, dass gelöschte Datensätze nicht wiederhergestellt werden können.{% endtrans %}
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="text-right">
+                            <a class="btn btn-outline-secondary"
+                               href="{{ path('child_show', {'id': organisation.id}) }}">{% trans %}Abbrechen{% endtrans %}</a>
+                            <button type="submit" class="btn btn-danger">{% trans %}Zusammenführen{% endtrans %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

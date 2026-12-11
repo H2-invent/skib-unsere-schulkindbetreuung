@@ -1,8 +1,24 @@
 <h2 class="mb-4">{{ text }}</h2>
+{# This fragment is rendered twice on the page (list + changes), so ids need a unique prefix. #}
+{% set mergeIdPrefix = 'merge-' ~ random() %}
+{% set canMerge = is_granted('ROLE_ORG_CHILD_MERGE') and featureChildMergeEnabled %}
+{% if canMerge %}
+    <div class="mb-4">
+        <button type="button" class="btn btn-outline-primary js-merge-children"
+                data-url="{{ path('child_merge_preview') }}"
+                data-table="#{{ mergeIdPrefix }}-table"
+                data-min-selection-message="{% trans %}Bitte mindestens zwei Kinder auswählen.{% endtrans %}">
+            {% trans %}Ausgewählte zusammenführen{% endtrans %}
+        </button>
+    </div>
+{% endif %}
 <div class="table-responsive">
-    <table class="table table-hover">
+    <table class="table table-hover" id="{{ mergeIdPrefix }}-table">
         <thead>
         <tr>
+            {% if canMerge %}
+            <th></th>
+            {% endif %}
             <th></th>
             <th>{% trans %}Vorname{% endtrans %}</th>
             <th>{% trans %}Nachname{% endtrans %}</th>
@@ -12,6 +28,7 @@
             <th>{% trans %}Klasse{% endtrans %}</th>
             <th>{% trans %}Masernimpfung{% endtrans %}</th>
             <th>{% trans %}Beginnt ab dem{% endtrans %}</th>
+            <th>{% trans %}Adressnummer{% endtrans %}</th>
             {% if is_granted('ROLE_ORG_VIEW_NOTICE') %}
                 <th>{% trans %}Notizen{% endtrans %}</th>
             {% endif %}
@@ -21,6 +38,17 @@
         {% for k in kinder %}
             {% set eltern = getEltern(k,date) %}
             <tr>
+                {% if canMerge %}
+                <td>
+                    {# MDBootstrap hides checkboxes without a matching <label for>. #}
+                    <div class="form-check d-inline-block pl-0">
+                        <input type="checkbox" class="form-check-input js-merge-select" value="{{ k.id }}"
+                               id="{{ mergeIdPrefix }}-{{ k.id }}">
+                        <label class="form-check-label" for="{{ mergeIdPrefix }}-{{ k.id }}"
+                               title="{% trans %}Zum Zusammenführen auswählen{% endtrans %}"></label>
+                    </div>
+                </td>
+                {% endif %}
                 <td>
                     <div class="btn-group">
                         <button class="btn bmd-btn-icon dropdown-toggle" type="button" id="ex2" data-toggle="dropdown"
@@ -67,6 +95,8 @@
                 <td>{{ k.klasseString }}</td>
                 <td>{{ k.masernImpfung?"Ja"|trans:'Nein'|trans }}</td>
                 <td data-order="{{ k.startDate|date('U') }}">{{ k.startDate|date('d.m.Y') }}</td>
+                {% set adressnummer = k.eltern.kundennummerForOrg(app.user.organisation.id) %}
+                <td>{{ adressnummer ? adressnummer.kundennummer }}</td>
                 {% if is_granted('ROLE_ORG_VIEW_NOTICE') %}
                     <td>{{ k.internalNotice|raw }}</td>
                 {% endif %}
@@ -79,7 +109,8 @@
 <script>
     $('.table').DataTable().destroy();
     $('.table').DataTable({
-            "order": [[6, "asc"]]
-        }
-    );
+        {# Sort by "Klasse"; the merge checkbox column shifts it by one. #}
+        order: [[{{ canMerge ? 7 : 6 }}, 'asc']],
+        columnDefs: [{{ canMerge ? "{targets: 0, orderable: false}" : '' }}]
+    });
 </script>
