@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service;
+namespace App\Service\Export;
 
 use _PHPStan_18cddd6e5\Nette\Utils\DateTime;
 use App\Entity\Kind;

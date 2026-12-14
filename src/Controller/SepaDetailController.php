@@ -4,7 +4,10 @@ namespace App\Controller;
 
 use App\Entity\Rechnung;
 use App\Entity\Sepa;
-use App\Service\InfomaExportService;
+use App\Repository\RechnungRepository;
+use App\Repository\SepaRepository;
+use App\Service\Export\FinanzplusExportService;
+use App\Service\Export\InfomaExportService;
 use App\Service\PrintRechnungService;
 use App\Service\SepaCreateService;
 use App\Service\SepaExcel;
@@ -18,7 +21,10 @@ use Symfony\Component\Routing\Annotation\Route;
 
 final class SepaDetailController extends AbstractController
 {
-    public function __construct(private readonly ManagerRegistry $managerRegistry)
+    public function __construct(
+        private readonly SepaRepository $sepaRepository,
+        private readonly RechnungRepository $rechnungRepository,
+    )
     {
     }
 
@@ -115,9 +121,39 @@ final class SepaDetailController extends AbstractController
         return $response;
     }
 
+    #[Route('/org_accounting/print/finanzplus', name: 'accounting_sepa_print_finanzplus', methods: ['POST'])]
+    public function printFinanzplus(Request $request, FinanzplusExportService $exportService): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_ORG_FINANZPLUS_EXPORT');
+        $sepa = $this->findSepaForCurrentOrganisation($request->request->getInt('sepa_id'));
+        if (!$this->isCsrfTokenValid('finanzplus-export-'.$sepa->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Ungültiges CSRF-Token.');
+        }
+
+        $externalSystemId = trim((string) $request->request->get('external_id'));
+        $sachkonto = trim((string) $request->request->get('sachkonto'));
+        $kostenstelle = trim((string) $request->request->get('kostenstelle'));
+        $kostentraeger = trim((string) $request->request->get('kostentraeger'));
+        foreach ([$sachkonto, $kostenstelle, $kostentraeger] as $value) {
+            if (!is_numeric($value)) {
+                throw new BadRequestHttpException('Bitte geben Sie gültige Konten an.');
+            }
+        }
+
+        $excelFile = $exportService->generate(
+            $sepa,
+//                $externalSystemId,
+//                $sachkonto,
+//                $kostenstelle,
+//                $kostentraeger,
+        );
+
+        return $this->file($excelFile, "FINANZPLUS_SEPA_ID_{$sepa->getId()}.xlsx");
+    }
+
     private function findSepaForCurrentOrganisation(int $id): Sepa
     {
-        $sepa = $this->managerRegistry->getRepository(Sepa::class)->find($id);
+        $sepa = $this->sepaRepository->find($id);
         if (!$sepa || $sepa->getOrganisation() !== $this->getUser()?->getOrganisation()) {
             throw $this->createNotFoundException();
         }
@@ -127,7 +163,7 @@ final class SepaDetailController extends AbstractController
 
     private function findInvoiceForCurrentOrganisation(int $id): Rechnung
     {
-        $invoice = $this->managerRegistry->getRepository(Rechnung::class)->find($id);
+        $invoice = $this->rechnungRepository->find($id);
         if (!$invoice || $invoice->getSepa()?->getOrganisation() !== $this->getUser()?->getOrganisation()) {
             throw $this->createNotFoundException();
         }
