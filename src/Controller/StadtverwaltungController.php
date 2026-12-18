@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use App\Entity\Stadt;
 use App\Entity\Tags;
 use App\Form\Type\FormelType;
@@ -10,8 +12,6 @@ use App\Repository\KindRepository;
 use App\Service\WeightScoreService;
 use JsonException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
-use Symfony\Component\ExpressionLanguage\SyntaxError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +22,7 @@ use Throwable;
 
 class StadtverwaltungController extends AbstractController
 {
-    public function __construct(private \Doctrine\Persistence\ManagerRegistry $managerRegistry)
+    public function __construct(private ManagerRegistry $managerRegistry)
     {
     }
     /**
@@ -102,7 +102,7 @@ class StadtverwaltungController extends AbstractController
 
         $form = $this->createForm(StadtType::class, $city);
         $this->removeGebuehrenbescheidSettingsForUnauthorizedUsers($form);
-        $form->remove('slug');
+
         if (!$this->getUser()->hasRole('ROLE_ADMIN')){
            $form->remove('schulkindBetreung');
            $form->remove('ferienprogramm');
@@ -111,6 +111,7 @@ class StadtverwaltungController extends AbstractController
             $form->remove('settingsFeatureLateRegistrationFinishMail');
             $form->remove('settingsFeatureLiveScoring');
             $form->remove('settingsFeatureChildMerge');
+            $form->remove('slug');
        }
 
         $form->handleRequest($request);
@@ -147,7 +148,7 @@ class StadtverwaltungController extends AbstractController
     /**
      * @Route("/city_edit/stadtverwaltung/ferien-tags/create", name="admin_stadt_ferien_tag_create", methods={"POST"})
      */
-    public function createFerienTag(Request $request, TranslatorInterface $translator): JsonResponse|\Symfony\Component\HttpFoundation\RedirectResponse
+    public function createFerienTag(Request $request, TranslatorInterface $translator): JsonResponse|RedirectResponse
     {
         $city = $this->getEditableCity($request);
         $name = trim((string) $request->request->get('tag_name'));
@@ -173,7 +174,7 @@ class StadtverwaltungController extends AbstractController
     /**
      * @Route("/city_edit/stadtverwaltung/ferien-tags/update", name="admin_stadt_ferien_tag_update", methods={"POST"})
      */
-    public function updateFerienTag(Request $request, TranslatorInterface $translator): JsonResponse|\Symfony\Component\HttpFoundation\RedirectResponse
+    public function updateFerienTag(Request $request, TranslatorInterface $translator): JsonResponse|RedirectResponse
     {
         $city = $this->getEditableCity($request);
         $tag = $this->managerRegistry->getRepository(Tags::class)->find($request->request->get('tag_id'));
@@ -197,7 +198,7 @@ class StadtverwaltungController extends AbstractController
     /**
      * @Route("/city_edit/stadtverwaltung/ferien-tags/delete", name="admin_stadt_ferien_tag_delete", methods={"POST"})
      */
-    public function deleteFerienTag(Request $request, TranslatorInterface $translator): JsonResponse|\Symfony\Component\HttpFoundation\RedirectResponse
+    public function deleteFerienTag(Request $request, TranslatorInterface $translator): JsonResponse|RedirectResponse
     {
         $city = $this->getEditableCity($request);
         $tag = $this->managerRegistry->getRepository(Tags::class)->find($request->request->get('tag_id'));

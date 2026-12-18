@@ -3,8 +3,8 @@
 namespace App\Twig;
 
 
+use App\Entity\Stadt;
 use App\Entity\Active;
-use App\Entity\Stammdaten;
 
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -32,10 +32,10 @@ class Schuljahre extends AbstractExtension
         );
     }
 
-   public function getAnmeldeSchuljahr(\App\Entity\Stadt $stadt){
+   public function getAnmeldeSchuljahr(Stadt $stadt){
         return  $this->em->getRepository(Active::class)->findAnmeldeSchuljahreFromCity($stadt);
    }
-    public function getLaufendSchuljahr(\App\Entity\Stadt $stadt){
+    public function getLaufendSchuljahr(Stadt $stadt){
         return  $this->em->getRepository(Active::class)->findLaufendeSchuljahreFromCity($stadt);
     }
 }

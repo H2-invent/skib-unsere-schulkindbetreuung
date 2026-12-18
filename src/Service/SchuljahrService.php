@@ -3,14 +3,10 @@
 namespace App\Service;
 
 use App\Entity\Active;
-use App\Entity\Organisation;
 use App\Entity\Stadt;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Security;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 
 class SchuljahrService

@@ -9,9 +9,7 @@
 namespace App\Service;
 
 
-use App\Entity\Kind;
 use App\Entity\KindFerienblock;
-use App\Entity\Organisation;
 use Qipsius\TCPDFBundle\Controller\TCPDFController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;

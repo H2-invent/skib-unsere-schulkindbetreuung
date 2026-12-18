@@ -5,10 +5,8 @@ namespace App\Service;
 use App\Entity\Active;
 use App\Entity\Schule;
 use App\Entity\Zeitblock;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 class WidgetService

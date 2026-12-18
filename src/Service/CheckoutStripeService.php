@@ -2,11 +2,8 @@
 
 namespace App\Service;
 
-use App\Entity\Payment;
-use App\Entity\PaymentBraintree;
 use App\Entity\PaymentRefund;
 use App\Entity\PaymentStripe;
-use App\Entity\Stammdaten;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Stripe\Charge;

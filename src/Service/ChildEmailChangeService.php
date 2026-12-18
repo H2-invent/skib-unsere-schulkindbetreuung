@@ -9,8 +9,6 @@ use App\Entity\Stammdaten;
 use App\Entity\User;
 use App\Form\Type\ChildChangeEmailType;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

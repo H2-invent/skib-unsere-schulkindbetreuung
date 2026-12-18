@@ -8,18 +8,18 @@ use App\Entity\Schule;
 use App\Entity\Zeitblock;
 use App\Form\Type\BlockAbhangigkeitType;
 use App\Form\Type\BlockType;
-use App\Service\AnmeldeEmailService;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class BlockController extends AbstractController
 {
 
-    public function __construct(TranslatorInterface $translator, private \Doctrine\Persistence\ManagerRegistry $managerRegistry)
+    public function __construct(TranslatorInterface $translator, private ManagerRegistry $managerRegistry)
     {
 
 

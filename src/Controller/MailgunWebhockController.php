@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use Doctrine\Persistence\ManagerRegistry;
 use App\Entity\EmailResponse;
 use App\Service\GroupORMService;
 use App\Service\MailgunWebhockService;
@@ -12,7 +13,7 @@ use Symfony\Component\Routing\Annotation\Route;
 
 class MailgunWebhockController extends AbstractController
 {
-    public function __construct(private \Doctrine\Persistence\ManagerRegistry $managerRegistry)
+    public function __construct(private ManagerRegistry $managerRegistry)
     {
     }
     /**
