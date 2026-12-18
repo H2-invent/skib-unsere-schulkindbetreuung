@@ -1626,7 +1626,7 @@
       <trans-unit id="CTi_GrM" resname="pdf.informationstext.main">
         <source>pdf.informationstext.main</source>
         <target state="needs-translation">Im Anhang finden Sie zur Kontrolle Ihre Daten und die Ihrer Kinder als PDF.
-                Bitte überprüfen Sie die Daten und melden Sie sich bei Fragen an Ihre betreuende Organisation.
+                Bitte überprüfen Sie die Daten und wenden Sie sich bei Fragen an Ihre betreuende Organisation.
                 Die Kontaktdaten sind in dem angehängten PDF angegeben.</target>
       </trans-unit>
       <trans-unit id="SxN_L9t" resname="Sie haben Ihr Kind für die Schulkindbetreuung angemeldet:">

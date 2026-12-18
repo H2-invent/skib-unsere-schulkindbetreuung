@@ -295,6 +295,14 @@ class StadtType extends AbstractType
                 CheckboxType::class,
                 ['required' => false, 'label' => 'Feature: Stammdaten Merge', 'translation_domain' => 'form']
             )
+            ->add('settingsFeatureInfomaExport',
+                CheckboxType::class,
+                ['required' => false, 'label' => 'Feature: Infoma Export', 'translation_domain' => 'form']
+            )
+            ->add('settingsFeatureFinanzplusExport',
+                CheckboxType::class,
+                ['required' => false, 'label' => 'Feature: Finanzplus Export', 'translation_domain' => 'form']
+            )
             ->add('settingsAlternativeRegistrationForm',
                 CheckboxType::class,
                 ['required' => false, 'label' => 'Eigenes Anmeldungs-/Änderungsformular nutzen', 'translation_domain' => 'form']
