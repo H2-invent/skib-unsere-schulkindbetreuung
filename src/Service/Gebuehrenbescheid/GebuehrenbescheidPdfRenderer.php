@@ -32,7 +32,7 @@ final class GebuehrenbescheidPdfRenderer
         private readonly PrintService $printService,
         private readonly Environment $twig,
         private readonly TranslatorInterface $translator,
-        #[Autowire('%kernel.default_locale%')]
+        #[Autowire(param: 'kernel.default_locale')]
         private readonly string $defaultLocale,
     ) {
     }

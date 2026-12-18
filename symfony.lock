@@ -105,9 +105,6 @@
     "firebase/php-jwt": {
         "version": "v4.0.0"
     },
-    "friendsofphp/proxy-manager-lts": {
-        "version": "v1.0.7"
-    },
     "gjuric/i18n-routing-bundle": {
         "version": "3.2.0"
     },
@@ -143,9 +140,6 @@
         "files": [
             "./config/packages/knpu_oauth2_client.yaml"
         ]
-    },
-    "laminas/laminas-code": {
-        "version": "4.5.1"
     },
     "league/commonmark": {
         "version": "1.0.0"
@@ -635,9 +629,6 @@
     },
     "symfony/property-info": {
         "version": "v4.3.4"
-    },
-    "symfony/proxy-manager-bridge": {
-        "version": "v4.4.39"
     },
     "symfony/routing": {
         "version": "4.2",
