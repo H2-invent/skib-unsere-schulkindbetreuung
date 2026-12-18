@@ -2,16 +2,9 @@
 // src/Twig/AppExtension.php
 namespace App\Twig;
 
-use App\Controller\LoerrachWorkflowController;
-use App\Entity\Active;
 use App\Entity\Kind;
-use App\Entity\Schule;
 use App\Entity\Stammdaten;
-use App\Entity\Zeitblock;
 use App\Service\BerechnungsService;
-use App\Service\ElternService;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 

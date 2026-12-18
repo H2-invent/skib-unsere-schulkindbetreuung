@@ -9,10 +9,6 @@
 namespace App\Service;
 
 
-use App\Controller\LoerrachWorkflowController;
-use App\Entity\Kind;
-use App\Entity\Stadt;
-use App\Entity\Stammdaten;
 use App\Entity\Zeitblock;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;

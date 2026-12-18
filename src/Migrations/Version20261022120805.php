@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace DoctrineMigrations;
 
 use App\Entity\StadtTranslation;
-use App\Repository\StadtTranslationRepository;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerAwareInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 

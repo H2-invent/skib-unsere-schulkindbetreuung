@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Entity\Anwesenheit;
 use App\Entity\Kind;
 use App\Entity\User;
 use App\Service\CheckinSchulkindservice;

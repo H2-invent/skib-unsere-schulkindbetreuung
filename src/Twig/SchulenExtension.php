@@ -2,7 +2,6 @@
 // src/Twig/AppExtension.php
 namespace App\Twig;
 
-use App\Entity\Active;
 use App\Entity\Kind;
 use App\Entity\Schule;
 use App\Entity\Zeitblock;

@@ -3,11 +3,9 @@
 namespace App\Controller;
 
 use App\Entity\Active;
-use App\Entity\Kind;
 use App\Entity\Schule;
 use App\Entity\Stadt;
 use App\Entity\Zeitblock;
-use App\Service\ChildInBlockService;
 use App\Service\ChildSearchService;
 use App\Service\WidgetService;
 use Doctrine\Persistence\ManagerRegistry;

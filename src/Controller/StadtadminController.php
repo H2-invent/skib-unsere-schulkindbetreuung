@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use Doctrine\Persistence\ManagerRegistry;
 use App\Entity\Stadt;
 use App\Entity\User;
 use App\Form\Type\UserType;
@@ -20,7 +21,7 @@ class StadtadminController extends AbstractController
 {
     private $manager;
 
-    public function __construct(UserManagerInterface $manager, private \Doctrine\Persistence\ManagerRegistry $managerRegistry)
+    public function __construct(UserManagerInterface $manager, private ManagerRegistry $managerRegistry)
     {
         $this->manager = $manager;
     }

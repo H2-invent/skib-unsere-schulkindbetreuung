@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Repository\ZeitblockRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -11,7 +12,7 @@ use Knp\DoctrineBehaviors\Model\Translatable\TranslatableTrait;
 use Symfony\Component\Serializer\Annotation\Groups;
 
 
-#[ORM\Entity(repositoryClass: \App\Repository\ZeitblockRepository::class)]
+#[ORM\Entity(repositoryClass: ZeitblockRepository::class)]
 class Zeitblock implements TranslatableInterface
 {
     use TranslatableTrait;
@@ -30,18 +31,18 @@ class Zeitblock implements TranslatableInterface
     private $bis;
 
     #[ORM\JoinColumn(nullable: false)]
-    #[ORM\ManyToOne(targetEntity: \App\Entity\Schule::class, inversedBy: 'zeitblocks')]
+    #[ORM\ManyToOne(targetEntity: Schule::class, inversedBy: 'zeitblocks')]
     #[Groups(['confirm_child'])]
     private $schule;
 
-    #[ORM\ManyToMany(targetEntity: \App\Entity\Kind::class, inversedBy: 'zeitblocks')]
+    #[ORM\ManyToMany(targetEntity: Kind::class, inversedBy: 'zeitblocks')]
     private $kind;
 
-    #[ORM\ManyToOne(targetEntity: \App\Entity\Active::class, inversedBy: 'blocks')]
+    #[ORM\ManyToOne(targetEntity: Active::class, inversedBy: 'blocks')]
     #[Groups(['confirm_child'])]
     private $active;
 
-    #[ORM\OneToMany(targetEntity: \App\Entity\Abwesend::class, mappedBy: 'zeitblock')]
+    #[ORM\OneToMany(targetEntity: Abwesend::class, mappedBy: 'zeitblock')]
     private $abwesenheit;
 
     #[ORM\Column(type: 'integer')]
@@ -63,10 +64,10 @@ class Zeitblock implements TranslatableInterface
     #[ORM\Column(type: 'integer', nullable: true)]
     private $max;
 
-    #[ORM\ManyToMany(targetEntity: \App\Entity\Kind::class, mappedBy: 'beworben')]
+    #[ORM\ManyToMany(targetEntity: Kind::class, mappedBy: 'beworben')]
     private $kinderBeworben;
 
-    #[ORM\ManyToMany(targetEntity: \App\Entity\Rechnung::class, mappedBy: 'zeitblocks')]
+    #[ORM\ManyToMany(targetEntity: Rechnung::class, mappedBy: 'zeitblocks')]
     private $rechnungen;
 
     #[ORM\ManyToMany(targetEntity: \App\Entity\Zeitblock::class, mappedBy: 'vorganger')]

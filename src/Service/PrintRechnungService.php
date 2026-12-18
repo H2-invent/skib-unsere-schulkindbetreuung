@@ -9,11 +9,8 @@
 namespace App\Service;
 
 
-use App\Entity\Kind;
 use App\Entity\Organisation;
 use App\Entity\Rechnung;
-use App\Entity\Stadt;
-use App\Entity\Stammdaten;
 
 
 use League\Flysystem\FilesystemOperator;
