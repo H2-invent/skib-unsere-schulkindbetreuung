@@ -5,6 +5,8 @@ namespace App\Service\Export;
 
 use App\Entity\Rechnung;
 use App\Entity\Sepa;
+use App\Entity\Stammdaten;
+use App\Repository\StammdatenRepository;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -13,10 +15,16 @@ use SplFileInfo;
 
 class FinanzplusExportService
 {
-    public function generate(Sepa $sepa): SplFileInfo
+    public function __construct(
+        private readonly StammdatenRepository $stammdatenRepository,
+    )
+    {
+    }
+
+    public function generate(Sepa $sepa, string $konto, string $kostentraeger, ?string $glaeubigerId): SplFileInfo
     {
         [$spreadsheet, $worksheet] = $this->createSheets();
-        $this->fillSheets($sepa, $worksheet);
+        $this->fillSheets($sepa, $worksheet, $konto, $kostentraeger, $glaeubigerId);
         $file = $this->writeSheets($spreadsheet);
 
         return new SplFileInfo($file);
@@ -30,18 +38,18 @@ class FinanzplusExportService
         return [$spreadsheet, $worksheet];
     }
 
-    private function fillSheets(Sepa $sepa, Worksheet $worksheet): void
+    private function fillSheets(Sepa $sepa, Worksheet $worksheet, string $konto, string $kostentraeger, ?string $glaeubigerId): void
     {
         $counter = 1;
         foreach ($sepa->getRechnungen() as $rechnung) {
-            if ($rechnung->getStammdaten() === null || $rechnung->getStammdaten()->getSepaInfo() !== true) {
+            if ($rechnung->getStammdaten() === null) {
                 continue;
             }
             if (!$this->isPositiveAmount($rechnung->getSumme())) {
                 continue;
             }
 
-            $line = $this->getLine($sepa, $rechnung, '', '', '', ''); //FIXME
+            $line = $this->getLine($sepa, $rechnung, $konto, $kostentraeger, $glaeubigerId);
             if ($counter === 1) {
                 $this->writeLine($worksheet, $line, $counter, true);
                 $counter++;
@@ -65,13 +73,14 @@ class FinanzplusExportService
     }
 
 
-    private function getLine(Sepa $sepa, Rechnung $rechnung, string $konto, string $kostenart, string $kostenstelle, string $kostentraeger): array
+    private function getLine(Sepa $sepa, Rechnung $rechnung, string $konto, string $kostentraeger, ?string $glaeubigerId = 'DE57ZZZ00000644381'): array
     {
         $stammdaten = $rechnung->getStammdaten();
         [$street, $houseNr] = $this->tryExctractStreetAndHouseNr($stammdaten->getStrasse());
+        $uniqueString = uniqid();
 
         return [
-            'ADRESSNUMMER'     => $stammdaten->getKundennummerForOrg($sepa->getOrganisation()->getId())->getKundennummer(),
+            'ADRESSNUMMER'     => $stammdaten->getKundennummerForOrg($sepa->getOrganisation()->getId())?->getKundennummer(),
             'AKTENZEICHEN'     => "KITA{$rechnung->getId()}",
             'BETRAG'           => $this->amount($rechnung->getSumme()),
             'ART'              => '',
@@ -85,13 +94,13 @@ class FinanzplusExportService
             'KONTO'            => $konto,
             'KONTONR'          => '',
             'KLRBETRAG'        => '',
-            'KOSTENART'        => $kostenart, //TODO vllt feste kostenart?
-            'KOSTENSTELLE'     => $kostenstelle,
+            'KOSTENART'        => $konto,
+            'KOSTENSTELLE'     => $this->getKostenstelle($stammdaten),
             'KOSTENTRAEGER'    => $kostentraeger,
-            'KT1'              => '', //TODO EB/VB aufklären
+            'KT1'              => "{$rechnung->getId()}_{$uniqueString}", // Verwendungszweck-Zuordnung
             'KT2'              => "{$stammdaten->getVorname()} {$stammdaten->getName()}",
             'LANDESKZ'         => '',
-            'MANDANT'          => '', //TODO was das
+            'MANDANT'          => '1',
             'MASSNAHME'        => '',
             'MWSTBETRAG'       => $this->getVatFromAmount($rechnung->getSumme()),
             'MWSTSATZ'         => 19,
@@ -100,7 +109,7 @@ class FinanzplusExportService
             'PERIODEENDE'      => '',
             'PERIODESTART'     => '',
             'PLZ'              => $stammdaten->getPlz(),
-            'PRODUKT'          => '', //TODO was hier
+            'PRODUKT'          => $kostentraeger,
             'RECHNUNGSDATUM'   => $rechnung->getCreatedAt()?->format('n/j/Y'),
             'SOLL_HABEN'       => '',
             'STRASSE'          => $street ?? $stammdaten->getStrasse(),
@@ -109,10 +118,10 @@ class FinanzplusExportService
             'BIC'              => $stammdaten->getBic(),
             'IBAN'             => $stammdaten->getIban(),
             'MANDAT'           => '',
-            'MANDATID'         => '', //TODO was hier
+            'MANDATID'         => $sepa->getId(),
             'SIGNATURDAT'      => $stammdaten->getCreatedAt()->format('n/j/Y'),
             'GLÄUBIGERMANDANT' => '',
-            'GLÄUBIGERID'      => '', //TODO was hier
+            'GLÄUBIGERID'      => $glaeubigerId,
             'STARTDATUM'       => $stammdaten->getCreatedAt()->format('n/j/Y'),
             'ENDEDATUM'        => '',
             'EINMALIKKZ'       => '',
@@ -157,5 +166,22 @@ class FinanzplusExportService
     {
         $vat = round($amount * ($vatRate / (100 + $vatRate)), 2);
         return $this->amount($vat);
+    }
+
+    private function getKostenstelle(?Stammdaten $stammdaten): ?string
+    {
+        if ($stammdaten === null) {
+            return null;
+        }
+
+        // if the children are not in the same school, just pick the first one we find
+        foreach ($stammdaten->getKinds() as $kind) {
+            $kostenstelle = $kind->getSchule()?->getKostenstelle();
+            if ($kostenstelle !== null) {
+                return $kostenstelle;
+            }
+        }
+
+        return null;
     }
 }

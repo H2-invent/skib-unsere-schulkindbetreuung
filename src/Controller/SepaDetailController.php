@@ -11,7 +11,6 @@ use App\Service\Export\InfomaExportService;
 use App\Service\PrintRechnungService;
 use App\Service\SepaCreateService;
 use App\Service\SepaExcel;
-use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -130,22 +129,23 @@ final class SepaDetailController extends AbstractController
             throw $this->createAccessDeniedException('Ungültiges CSRF-Token.');
         }
 
-        $externalSystemId = trim((string) $request->request->get('external_id'));
         $sachkonto = trim((string) $request->request->get('sachkonto'));
-        $kostenstelle = trim((string) $request->request->get('kostenstelle'));
         $kostentraeger = trim((string) $request->request->get('kostentraeger'));
-        foreach ([$sachkonto, $kostenstelle, $kostentraeger] as $value) {
+        foreach ([$sachkonto, $kostentraeger] as $value) {
             if (!is_numeric($value)) {
                 throw new BadRequestHttpException('Bitte geben Sie gültige Konten an.');
             }
         }
+        $glaeubigerId = trim((string) $request->request->get('glaeubiger_id'));
+        if ($glaeubigerId === '') {
+            $glaeubigerId = null;
+        }
 
         $excelFile = $exportService->generate(
             $sepa,
-//                $externalSystemId,
-//                $sachkonto,
-//                $kostenstelle,
-//                $kostentraeger,
+            $sachkonto,
+            $kostentraeger,
+            $glaeubigerId,
         );
 
         return $this->file($excelFile, "FINANZPLUS_SEPA_ID_{$sepa->getId()}.xlsx");
