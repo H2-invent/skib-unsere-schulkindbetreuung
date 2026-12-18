@@ -11,9 +11,7 @@ namespace App\Service;
 
 use App\Controller\LoerrachWorkflowController;
 use App\Entity\Active;
-use App\Entity\Kind;
 use App\Entity\Stadt;
-use App\Entity\Stammdaten;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;

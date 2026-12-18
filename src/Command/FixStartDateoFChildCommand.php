@@ -5,7 +5,6 @@ namespace App\Command;
 use App\Entity\Kind;
 use App\Service\CopyChildToNewSchuljahr;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputArgument;

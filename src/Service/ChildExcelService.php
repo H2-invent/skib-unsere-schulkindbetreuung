@@ -13,13 +13,11 @@ use App\Controller\ChildController;
 use App\Controller\LoerrachWorkflowController;
 use App\Entity\Kind;
 use App\Entity\Stadt;
-use App\Entity\Stammdaten;
 use App\Service\ExcelExport\CreateExcelDayService;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use function Composer\Autoload\includeFile;
 
 class ChildExcelService
 {

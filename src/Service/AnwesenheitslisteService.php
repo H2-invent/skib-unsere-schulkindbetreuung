@@ -2,11 +2,9 @@
 
 namespace App\Service;
 
-use App\Entity\Kind;
 use App\Entity\KindFerienblock;
 use App\Entity\Organisation;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 
 // <- Add this
