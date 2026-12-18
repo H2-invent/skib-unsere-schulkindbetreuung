@@ -11,7 +11,7 @@ use App\Service\TemplatePreview\PreviewFixtureFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Renders the city's Gebührenbescheid template against sample data so an admin can see the actual PDF.

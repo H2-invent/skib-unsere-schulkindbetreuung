@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Gebuehrenbescheid;
 
+use Twig\Error\Error;
 use App\Entity\Stadt;
 use App\Service\Gebuehrenbescheid\PrintGebuehrenbescheidService;
 use App\Service\TemplatePreview\PreviewFixtureFactory;
@@ -107,7 +108,7 @@ class PrintGebuehrenbescheidServiceTest extends KernelTestCase
 
         $fixture = $fixtureFactory->create();
 
-        $this->expectException(\Twig\Error\Error::class);
+        $this->expectException(Error::class);
         $service->render(
             $this->stadt('{% if %}'),
             $fixture->kind,

@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Entity\ChildSickReport;
 use App\Entity\ParentSickPortalAccess;
+use App\Entity\Stadt;
+use App\Entity\Stammdaten;
 use App\Entity\User;
 use App\Form\Type\ParentSickAccessRequestType;
 use App\Repository\ChildSickReportRepository;
@@ -16,7 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class ParentSickPortalController extends AbstractController
@@ -35,9 +37,9 @@ class ParentSickPortalController extends AbstractController
     #[Route('/{stadtSlug}/eltern/krankmeldung', name: 'parent_sick_request', methods: ['GET', 'POST'])]
     public function requestLink(Request $request, string $stadtSlug): Response
     {
-        $stadt = $this->entityManager->getRepository(\App\Entity\Stadt::class)->findOneBy(['slug' => $stadtSlug]);
+        $stadt = $this->entityManager->getRepository(Stadt::class)->findOneBy(['slug' => $stadtSlug]);
 
-        if (!$stadt instanceof \App\Entity\Stadt) {
+        if (!$stadt instanceof Stadt) {
             throw $this->createNotFoundException('Stadt nicht gefunden.');
         }
         if (!$stadt->isParentSickReportsEnabled()) {
@@ -122,7 +124,7 @@ class ParentSickPortalController extends AbstractController
             $parent = $registrationData['parent'];
             if ($parent) {
                 $registrations[$registrationKey]['parentHistory'] = $this->entityManager
-                    ->getRepository(\App\Entity\Stammdaten::class)
+                    ->getRepository(Stammdaten::class)
                     ->findHistoryStammdaten($parent);
             }
         }

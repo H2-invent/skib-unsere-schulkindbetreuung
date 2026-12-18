@@ -17,7 +17,7 @@ class FeatureFlagService
      * @param array<string, bool> $flags
      */
     public function __construct(
-        #[Autowire('%app.feature_flags%')]
+        #[Autowire(param: 'app.feature_flags')]
         private readonly array $flags,
         private readonly Security $security,
     )

@@ -3,7 +3,6 @@
 namespace App\Controller;
 
 use App\Entity\Kind;
-use App\Entity\Organisation;
 use App\Service\ChildDeleteService;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

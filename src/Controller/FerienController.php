@@ -4,31 +4,19 @@ namespace App\Controller;
 
 use App\Entity\Ferienblock;
 use App\Entity\Kind;
-use App\Entity\KindFerienblock;
 use App\Entity\Organisation;
-use App\Entity\Payment;
 use App\Entity\Stadt;
 use App\Entity\Stammdaten;
 use App\Entity\Tags;
 use App\Form\Type\ElternFerien;
 use App\Form\Type\FerienKind;
-use App\Form\Type\LoerrachEltern;
-use App\Form\Type\LoerrachKind;
-use App\Form\Type\PaymentType;
 use App\Repository\StadtRepository;
-use App\Service\CheckoutPaymentService;
 use App\Service\FerienAbschluss;
 use App\Service\StamdatenFromCookie;
 use App\Service\ToogleKindFerienblock;
 use Doctrine\Persistence\ManagerRegistry;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\ParamConverter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\EmailType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,7 +25,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Validator\Constraints\DateTime;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Braintree\Gateway;
 
 class FerienController extends AbstractController
 {

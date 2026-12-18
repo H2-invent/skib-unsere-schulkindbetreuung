@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\Kind;
 use App\Service\AnmeldeEmailService;
 use App\Service\ChildSchoolYearChangeService;
-use App\Service\ChildEmailChangeService;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;

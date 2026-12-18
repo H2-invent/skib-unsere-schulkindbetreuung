@@ -3,7 +3,6 @@
 namespace App\Service\ExcelExport;
 
 use App\Entity\Kind;
-use App\Entity\Zeitblock;
 use App\Helper\ChildDateExcel;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

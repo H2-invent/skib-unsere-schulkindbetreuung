@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use Doctrine\Persistence\ManagerRegistry;
 use App\Entity\Organisation;
 use App\Entity\Stadt;
 use App\Form\Type\OrganisationType;
@@ -13,7 +14,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class OrganisationController extends AbstractController
 {
-    public function __construct(private \Doctrine\Persistence\ManagerRegistry $managerRegistry)
+    public function __construct(private ManagerRegistry $managerRegistry)
     {
     }
     /**

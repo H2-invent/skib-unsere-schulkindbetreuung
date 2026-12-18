@@ -4,6 +4,7 @@
 namespace App\Security;
 
 
+use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\User;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
@@ -39,7 +40,7 @@ class UserProvider implements UserProviderInterface
      *
      * @return UserInterface
      *
-     * @throws \Doctrine\ORM\NonUniqueResultException
+     * @throws NonUniqueResultException
      */
     public function loadUserByUsername($username)
     {

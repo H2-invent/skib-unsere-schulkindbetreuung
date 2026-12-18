@@ -9,10 +9,7 @@
 namespace App\Service;
 
 
-use App\Controller\LoerrachWorkflowController;
-use App\Entity\Kind;
 use App\Entity\Organisation;
-use App\Entity\Stadt;
 use App\Entity\Stammdaten;
 use League\Flysystem\FilesystemOperator;
 use Qipsius\TCPDFBundle\Controller\TCPDFController;
