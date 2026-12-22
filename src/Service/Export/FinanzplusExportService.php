@@ -49,7 +49,7 @@ class FinanzplusExportService
                 continue;
             }
 
-            $line = $this->getLine($sepa, $rechnung, $konto, $kostentraeger, $glaeubigerId);
+            $line = $this->getLine($sepa, $rechnung, $konto, $kostentraeger, $counter, $glaeubigerId);
             if ($counter === 1) {
                 $this->writeLine($worksheet, $line, $counter, true);
                 $counter++;
@@ -73,7 +73,7 @@ class FinanzplusExportService
     }
 
 
-    private function getLine(Sepa $sepa, Rechnung $rechnung, string $konto, string $kostentraeger, ?string $glaeubigerId = 'DE57ZZZ00000644381'): array
+    private function getLine(Sepa $sepa, Rechnung $rechnung, string $konto, string $kostentraeger, int $counter, ?string $glaeubigerId = 'DE57ZZZ00000644381'): array
     {
         $stammdaten = $rechnung->getStammdaten();
         [$street, $houseNr] = $this->tryExctractStreetAndHouseNr($stammdaten->getStrasse());
@@ -85,8 +85,8 @@ class FinanzplusExportService
             'BETRAG'           => $this->amount($rechnung->getSumme()),
             'ART'              => '',
             'BLZ'              => '',
-            'FAELLIGKEIT'      => $sepa->getEinzugsDatum()?->format('n/j/Y'),
-            'FREMDKENNZEICHEN' => $sepa->getId(),
+            'FAELLIGKEIT'      => $sepa->getEinzugsDatum()?->format('d.m.Y'),
+            'FREMDKENNZEICHEN' => $rechnung->getId(),
             'GEGENKONTO'       => '',
             'HAUSNR'           => $houseNr ?? $stammdaten->getStrasse(),
             'JAHR'             => $rechnung->getCreatedAt()?->format('Y'),
@@ -97,7 +97,7 @@ class FinanzplusExportService
             'KOSTENART'        => $konto,
             'KOSTENSTELLE'     => $this->getKostenstelle($stammdaten),
             'KOSTENTRAEGER'    => $kostentraeger,
-            'KT1'              => "{$rechnung->getId()}_{$uniqueString}", // Verwendungszweck-Zuordnung
+            'KT1'              => "{$rechnung->getId()}_{$uniqueString}", // TODO (Verwendungszweck-Zuordnung war wohl falsch)
             'KT2'              => "{$stammdaten->getVorname()} {$stammdaten->getName()}",
             'LANDESKZ'         => '',
             'MANDANT'          => '1',
@@ -110,7 +110,7 @@ class FinanzplusExportService
             'PERIODESTART'     => '',
             'PLZ'              => $stammdaten->getPlz(),
             'PRODUKT'          => $kostentraeger,
-            'RECHNUNGSDATUM'   => $rechnung->getCreatedAt()?->format('n/j/Y'),
+            'RECHNUNGSDATUM'   => $rechnung->getCreatedAt()?->format('d.m.Y'),
             'SOLL_HABEN'       => '',
             'STRASSE'          => $street ?? $stammdaten->getStrasse(),
             'UNTERKONTO'       => '',
@@ -119,10 +119,10 @@ class FinanzplusExportService
             'IBAN'             => $stammdaten->getIban(),
             'MANDAT'           => '',
             'MANDATID'         => $sepa->getId(),
-            'SIGNATURDAT'      => $stammdaten->getCreatedAt()->format('n/j/Y'),
+            'SIGNATURDAT'      => $stammdaten->getCreatedAt()->format('d.m.Y'),
             'GLÄUBIGERMANDANT' => '',
             'GLÄUBIGERID'      => $glaeubigerId,
-            'STARTDATUM'       => $stammdaten->getCreatedAt()->format('n/j/Y'),
+            'STARTDATUM'       => $stammdaten->getCreatedAt()->format('d.m.Y'),
             'ENDEDATUM'        => '',
             'EINMALIKKZ'       => '',
             'BGA'              => '',
