@@ -44,36 +44,42 @@ class BerechnungsService
     }
 
     /**
-     * Runs the city's formula once without and once with the Familienpass, so the discount is what the family
-     * really saves after all other reductions in the formula.
+     * Runs the city's formula without discounts and then again with one more discount at a time, so each amount is
+     * what the family really saves after all other reductions in the formula.
      *
-     * @return array{vollpreis: float, ermaessigungName: ?string, ermaessigungBetrag: float}
+     * @return array{fullAmount: float, discounts: array<string, array{name: string, amount: float}>}
      */
     public function getPreisSplit(Kind $kind, bool $withBeworben = true, ?\DateTime $stichtag = null, bool $demo = false): array
     {
-        $this->useDiscounts = false;
-        $fullAmount = $this->getPreisforBetreuung($kind, $withBeworben, $stichtag, $demo);
-
-        $this->useDiscounts = true;
-        $discounts = $kind->getEltern()?->getDiscounts();
+        $stichtag ??= new \DateTime();
+        // the same household version getPreisforBetreuung() charges
+        $eltern = $this->elternService->getElternForSpecificTimeAndKind($kind, $stichtag, $demo);
         $discountAmounts = [];
-        $currentAmount = $fullAmount;
-        $this->specificDiscountsToUse = [];
 
-        foreach ($discounts as $discount) {
-            $this->specificDiscountsToUse[] = $discount;
-            $discountAmount = $this->getPreisforBetreuung($kind, $withBeworben, $stichtag, $demo);
-            if ($discountAmount === $fullAmount) {
-                continue;
+        try {
+            $this->useDiscounts = false;
+            $fullAmount = $this->getPreisforBetreuung($kind, $withBeworben, $stichtag, $demo);
+
+            $this->useDiscounts = true;
+            $this->specificDiscountsToUse = [];
+            $currentAmount = $fullAmount;
+
+            foreach ($eltern?->getDiscounts() ?? [] as $discount) {
+                $this->specificDiscountsToUse[] = $discount;
+                $discountedAmount = $this->getPreisforBetreuung($kind, $withBeworben, $stichtag, $demo);
+                if ($discountedAmount === $currentAmount) {
+                    continue;
+                }
+                $discountAmounts[$discount->value] = [
+                    'name' => $discount->name,
+                    'amount' => $currentAmount - $discountedAmount,
+                ];
+                $currentAmount = $discountedAmount;
             }
-            $discountAmounts[$discount->value] = [
-                'name' => $discount->name,
-                'amount' => $currentAmount - $discountAmount,
-            ];
-            $currentAmount = $discountAmount;
+        } finally {
+            $this->useDiscounts = true;
+            $this->specificDiscountsToUse = null;
         }
-
-        $this->specificDiscountsToUse = null;
 
         return [
             'fullAmount' => $fullAmount,
