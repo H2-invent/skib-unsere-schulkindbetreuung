@@ -247,6 +247,10 @@
                                                     </div>
 
                                                     <div class="row g-3 align-items-start mb-3">
+                                                        <div class="col-lg-12">{{ form_row(form.settingsFamilienpass) }}</div>
+                                                    </div>
+
+                                                    <div class="row g-3 align-items-start mb-3">
                                                         <div class="col-lg-4">{{ form_row(form.settingKinderimKiga) }}</div>
                                                         <div class="col-lg-8">{{ a2lixTranslations.partialTranslations(form.translations, ['settingKinderimKigaHelp']) }}</div>
                                                     </div>
@@ -528,6 +532,8 @@
                                                                     <div class="variable-title">gebuehren <small>(nur im Gebührenbescheid-PDF)</small></div>
                                                                     <ul class="variable-list">
                                                                         <li><code>.gesamt</code> Monatliche Gebühr – <b>maßgeblicher Betrag</b> (Berechnungsformel der Stadt, ohne beworbene Blöcke)</li>
+                                                                        <li><code>.vollpreis</code> Monatliche Gebühr vor Abzug der <code>.ermaessigungen</code></li>
+                                                                        <li><code>.ermaessigungen</code> Liste der Ermäßigungen (leer, wenn keine); je Ermäßigung <code>.name</code> (z.&nbsp;B. „Familienpass“) und <code>.amount</code> (monatlicher Betrag); in <code>.gesamt</code> bereits abgezogen</li>
                                                                         <li><code>.jahresGesamt</code> Jahresgebühr = <code>.gesamt</code> × <code>.monate</code></li>
                                                                         <li><code>.angebote</code> Zeilen der Gebührenfestsetzung; je Angebot <code>.bezeichnung</code>, <code>.tage</code>, <code>.monatlich</code>, <code>.jaehrlich</code></li>
                                                                         <li><code>.lines</code> Einzelne Wochentage; je Position <code>.wochentagLabel</code>, <code>.von</code>, <code>.bis</code>, <code>.artLabel</code>, <code>.schule</code>, <code>.betrag</code></li>

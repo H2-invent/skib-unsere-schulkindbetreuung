@@ -43,6 +43,10 @@
             {{ form_row(form.sozialhilfeEmpanger) }}
         {% endif %}
 
+        {% if form.discounts is defined %}
+            {{ form_row(form.discounts) }}
+        {% endif %}
+
         {% if  form.anzahlKindergeldempfanger is defined %}
             {{ form_row(form.anzahlKindergeldempfanger) }}
         {% endif %}
