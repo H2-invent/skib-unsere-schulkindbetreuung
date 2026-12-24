@@ -6,7 +6,6 @@ namespace App\Service\Export;
 use App\Entity\Rechnung;
 use App\Entity\Sepa;
 use App\Entity\Stammdaten;
-use App\Repository\StammdatenRepository;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -15,12 +14,6 @@ use SplFileInfo;
 
 class FinanzplusExportService
 {
-    public function __construct(
-        private readonly StammdatenRepository $stammdatenRepository,
-    )
-    {
-    }
-
     public function generate(Sepa $sepa, string $konto, string $kostentraeger, ?string $glaeubigerId): SplFileInfo
     {
         [$spreadsheet, $worksheet] = $this->createSheets();
@@ -97,7 +90,7 @@ class FinanzplusExportService
             'KOSTENART'        => $konto,
             'KOSTENSTELLE'     => $this->getKostenstelle($stammdaten),
             'KOSTENTRAEGER'    => $kostentraeger,
-            'KT1'              => "{$rechnung->getId()}_{$uniqueString}", // TODO (Verwendungszweck-Zuordnung war wohl falsch)
+            'KT1'              => "SKiB Betreuung {$sepa->getOrganisation()?->getName()}",
             'KT2'              => "{$stammdaten->getVorname()} {$stammdaten->getName()}",
             'LANDESKZ'         => '',
             'MANDANT'          => '1',
