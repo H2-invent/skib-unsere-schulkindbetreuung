@@ -110,6 +110,9 @@ class Schule
     #[ORM\ManyToMany(targetEntity: User::class, mappedBy: 'schulen')]
     private $users;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $kostenstelle = null;
+
 
     public function __construct()
     {
@@ -434,6 +437,18 @@ class Schule
     public function setUpdatedAt(DateTimeInterface $updatedAt): self
     {
         $this->updatedAt = $updatedAt;
+
+        return $this;
+    }
+
+    public function getKostenstelle(): ?string
+    {
+        return $this->kostenstelle;
+    }
+
+    public function setKostenstelle(?string $kostenstelle): self
+    {
+        $this->kostenstelle = $kostenstelle;
 
         return $this;
     }
