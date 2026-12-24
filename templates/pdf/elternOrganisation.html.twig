@@ -48,6 +48,10 @@
         <td>{% trans %}Weitere abholberechtigte Personen{% endtrans %}</td>
         <td>{{ eltern.abholberechtigter|nl2br }}</td>
     </tr>
+    <tr>
+        <td>{% trans %}Vergünstigungen{% endtrans %}</td>
+        <td>{{ eltern.discounts()|map(discount => discount.name)|join(', ') }}</td>
+    </tr>
 
 
     </tbody>

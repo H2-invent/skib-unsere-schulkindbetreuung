@@ -97,6 +97,32 @@ class PrintGebuehrenbescheidServiceTest extends KernelTestCase
     }
 
     /**
+     * 84.00 (positions) - 8.40 (city formula) - 15.12 (Familienpass) = 60.48: the printed rows have to add up.
+     */
+    public function testTheBuiltInLayoutListsEveryDiscount(): void
+    {
+        self::bootKernel();
+        $fixtureFactory = self::getContainer()->get(PreviewFixtureFactory::class);
+        $fixture = $fixtureFactory->create();
+
+        $html = self::getContainer()->get('twig')->render('pdf/gebuehrenbescheid.html.twig', [
+            'template' => '',
+            'stadt' => $this->stadt(''),
+            'kind' => $fixture->kind,
+            'eltern' => $fixture->eltern,
+            'organisation' => $fixture->organisation,
+            'gebuehren' => $fixtureFactory->createStubFeeSummary(),
+            'datum' => new \DateTimeImmutable(),
+        ]);
+        $text = preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html)));
+
+        self::assertStringContainsString('Gebühr vor Ermäßigung 84,00 € 924,00 €', $text);
+        self::assertStringContainsString('Ermäßigung -8,40 € -92,40 €', $text);
+        self::assertStringContainsString('Familienpass -15,12 € -166,32 €', $text);
+        self::assertStringContainsString('Summe Gebühren 60,48 € 665,28 €', $text);
+    }
+
+    /**
      * A broken city template must surface as an exception so that AnmeldeEmailService can swallow it and still
      * send the confirmation mail.
      */
