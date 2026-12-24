@@ -364,6 +364,12 @@ class Stadt implements TranslatableInterface
     #[ORM\Column(length: 1027, nullable: true)]
     private ?string $settingsAlternativeRegistrationFormUrl = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    private ?bool $settingsFeatureInfomaExport = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private ?bool $settingsFeatureFinanzplusExport = false;
+
 
     public function __construct()
     {
@@ -1738,6 +1744,30 @@ class Stadt implements TranslatableInterface
     public function setSettingsAlternativeRegistrationFormUrl(?string $settingsAlternativeRegistrationFormUrl): self
     {
         $this->settingsAlternativeRegistrationFormUrl = $settingsAlternativeRegistrationFormUrl;
+
+        return $this;
+    }
+
+    public function isSettingsFeatureInfomaExport(): ?bool
+    {
+        return $this->settingsFeatureInfomaExport;
+    }
+
+    public function setSettingsFeatureInfomaExport(bool $settingsFeatureInfomaExport): self
+    {
+        $this->settingsFeatureInfomaExport = $settingsFeatureInfomaExport;
+
+        return $this;
+    }
+
+    public function isSettingsFeatureFinanzplusExport(): ?bool
+    {
+        return $this->settingsFeatureFinanzplusExport;
+    }
+
+    public function setSettingsFeatureFinanzplusExport(bool $settingsFeatureFinanzplusExport): self
+    {
+        $this->settingsFeatureFinanzplusExport = $settingsFeatureFinanzplusExport;
 
         return $this;
     }

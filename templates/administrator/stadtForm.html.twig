@@ -172,6 +172,12 @@
                                                         {% if form.settingsFeatureChildMerge is defined %}
                                                             <div class="col-md-6">{{ form_row(form.settingsFeatureChildMerge) }}</div>
                                                         {% endif %}
+                                                        {% if form.settingsFeatureInfomaExport is defined %}
+                                                            <div class="col-md-6">{{ form_row(form.settingsFeatureInfomaExport) }}</div>
+                                                        {% endif %}
+                                                        {% if form.settingsFeatureFinanzplusExport is defined %}
+                                                            <div class="col-md-6">{{ form_row(form.settingsFeatureFinanzplusExport) }}</div>
+                                                        {% endif %}
                                                     </div>
                                                 </div>
                                             </div>

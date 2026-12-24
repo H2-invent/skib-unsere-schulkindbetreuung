@@ -47,7 +47,7 @@ class SchuleController extends AbstractController
         }
         $school = new Schule();
 
-        $form = $this->createForm(SchuleType::class, $school,array('organisations'=>$organisations));
+        $form = $this->createForm(SchuleType::class, $school, ['organisations' => $organisations, 'stadt' => $city]);
         $form->handleRequest($request);
         $errors = array();
         if ($form->isSubmitted() && $form->isValid()) {
@@ -82,7 +82,7 @@ class SchuleController extends AbstractController
         }
 
 
-        $form = $this->createForm(SchuleType::class, $school,array('organisations'=>$organisations));
+        $form = $this->createForm(SchuleType::class, $school, ['organisations' => $organisations, 'stadt' => $city]);
         $form->handleRequest($request);
         $errors = array();
         if ($form->isSubmitted() && $form->isValid()) {
