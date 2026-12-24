@@ -121,8 +121,7 @@
     <p style="text-align: justify">Entsprechend des Gebührenverzeichnisses der Betreuungssatzung in der aktuell geltenden Fassung wird
         folgende Gebühr festgesetzt:</p>
 
-    {# no nobr: with many booked blocks this table may legitimately need to break across pages #}
-    <table style="width: 100%">
+    <table nobr="true" style="width: 100%">
         <tr>
             <th style="width: 20%">Zeitraum</th>
             <th style="width: 30%">Betreuungsangebot</th>
@@ -139,18 +138,43 @@
                 <td>{{ angebot.jaehrlich|number_format(2, ',', '.') }}&nbsp;&euro;</td>
             </tr>
         {% endfor %}
-        {% if gebuehren.differsFromLineSum %}
+        {# reductions the city formula applies on its own, e.g. for siblings; named discounts have their own rows #}
+        {% set formelErmaessigung = gebuehren.vollpreis - gebuehren.summeDerPositionen %}
+        {% if formelErmaessigung|abs > 0.005 or gebuehren.ermaessigungen is not empty %}
+        <tr>
+            <td colspan="5" style="border-top:1px solid #000; height:1px; line-height:1px;">&nbsp;</td>
+        </tr>
+        {% endif %}
+        {% if gebuehren.ermaessigungen is not empty %}
+        <tr>
+            <td><b>Gebühr vor Ermäßigung</b></td>
+            <td></td>
+            <td></td>
+            <td>{{ gebuehren.summeDerPositionen|number_format(2, ',', '.') }}&nbsp;&euro;</td>
+            <td>{{ (gebuehren.summeDerPositionen * gebuehren.monate)|number_format(2, ',', '.') }}&nbsp;&euro;</td>
+        </tr>
+        {% endif %}
+        {% if formelErmaessigung|abs > 0.005 %}
             <tr>
-                <td></td>
                 <td>Ermäßigung</td>
                 <td></td>
-                <td>{{ (gebuehren.gesamt - gebuehren.summeDerPositionen)|number_format(2, ',', '.') }}&nbsp;&euro;</td>
-                <td>{{ ((gebuehren.gesamt - gebuehren.summeDerPositionen) * gebuehren.monate)|number_format(2, ',', '.') }}&nbsp;&euro;</td>
+                <td></td>
+                <td>{{ formelErmaessigung|number_format(2, ',', '.') }}&nbsp;&euro;</td>
+                <td>{{ (formelErmaessigung * gebuehren.monate)|number_format(2, ',', '.') }}&nbsp;&euro;</td>
             </tr>
         {% endif %}
+        {% for ermaessigung in gebuehren.ermaessigungen %}
+            <tr>
+                <td>{{ ermaessigung.name }}</td>
+                <td></td>
+                <td></td>
+                <td>-{{ ermaessigung.amount|number_format(2, ',', '.') }}&nbsp;&euro;</td>
+                <td>-{{ (ermaessigung.amount * gebuehren.monate)|number_format(2, ',', '.') }}&nbsp;&euro;</td>
+            </tr>
+        {% endfor %}
         <tr>
-            <td></td>
             <td><b>Summe Gebühren</b></td>
+            <td></td>
             <td></td>
             <td><b>{{ gebuehren.gesamt|number_format(2, ',', '.') }}&nbsp;&euro;</b></td>
             <td><b>{{ gebuehren.jahresGesamt|number_format(2, ',', '.') }}&nbsp;&euro;</b></td>

@@ -4,8 +4,9 @@
 {% endblock %}
 
 {% block content %}
+    {# used by city-authored templates and by email/__securityCode.twig #}
+    {% set eltern = stammdaten %}
     {% if stadt.translate.emailtemplateStammdatenEdit %}
-        {% set eltern = stammdaten %}
         {{ include(template_from_string(stadt.translate.emailtemplateStammdatenEdit)) }}
     {% else %}
 

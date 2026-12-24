@@ -50,14 +50,14 @@ final class FeeSummaryBuilder
 
         $berechnungFehlgeschlagen = false;
         try {
-            $gesamt = $this->berechnungsService->getPreisforBetreuung($kind, false, $stichtagDt);
+            $preis = $this->berechnungsService->getPreisSplit($kind, false, $stichtagDt);
         } catch (\Throwable $exception) {
             // The total is produced by eval()-ing a city-authored formula, so any error class is possible.
             $this->logger->error('Gebuehrenbescheid: fee calculation failed, falling back to the line sum', [
                 'kind' => $kind->getId(),
                 'exception' => $exception,
             ]);
-            $gesamt = $summeDerPositionen;
+            $preis = ['fullAmount' => (float) $summeDerPositionen, 'discounts' => []];
             $berechnungFehlgeschlagen = true;
         }
 
@@ -70,7 +70,7 @@ final class FeeSummaryBuilder
 
         return new FeeSummary(
             lines: $lines,
-            gesamt: (float) $gesamt,
+            gesamt: $preis['fullAmount'] - array_sum(array_column($preis['discounts'], 'amount')),
             summeDerPositionen: $summeDerPositionen,
             einkommensklasse: $gehaltsklassen[$einkommen] ?? null,
             stichtag: \DateTimeImmutable::createFromInterface($stichtagDt),
@@ -83,6 +83,8 @@ final class FeeSummaryBuilder
             zeitraumVon: $von !== null ? \DateTimeImmutable::createFromInterface($von) : null,
             zeitraumBis: $bis !== null ? \DateTimeImmutable::createFromInterface($bis) : null,
             schuljahr: $this->formatSchuljahr($von, $bis),
+            vollpreis: $preis['fullAmount'],
+            ermaessigungen: $preis['discounts'],
         );
     }
 

@@ -175,6 +175,10 @@ class StadtType extends AbstractType
                 CheckboxType::class,
                 ['required' => false, 'label' => 'Diese Angabe ist Mandatory?', 'translation_domain' => 'form']
             )
+            ->add('settingsFamilienpass',
+                CheckboxType::class,
+                ['required' => false, 'label' => 'Familienpass abfragen (20 % Ermäßigung auf die Schulkindbetreuung)', 'translation_domain' => 'form']
+            )
             ->add('settingGehaltsklassen',
                 CheckboxType::class,
                 ['required' => false, 'label' => 'Gehaltsklassen abfragen?', 'translation_domain' => 'form']

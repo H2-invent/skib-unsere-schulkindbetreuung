@@ -3,9 +3,11 @@
 namespace App\Entity;
 
 use App\Repository\StammdatenRepository;
+use App\Service\Berechnung\Discount;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use InvalidArgumentException;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\GroupSequenceProviderInterface;
@@ -226,6 +228,12 @@ class Stammdaten implements GroupSequenceProviderInterface
 
     #[ORM\ManyToMany(targetEntity: File::class, fetch: 'EAGER')]
     private Collection $file;
+
+    /**
+     * @var list<string>|null values of {@see Discount}
+     */
+    #[ORM\Column(nullable: true)]
+    private ?array $discounts = [];
 
     public function __construct()
     {
@@ -1017,6 +1025,48 @@ class Stammdaten implements GroupSequenceProviderInterface
     public function removeFile(File $file): self
     {
         $this->file->removeElement($file);
+
+        return $this;
+    }
+
+    /**
+     * @return Discount[]
+     */
+    public function getDiscounts(): array
+    {
+        $discounts = [];
+        foreach ($this->discounts ?? [] as $value) {
+            $discount = Discount::tryFrom($value);
+            if ($discount !== null) {
+                $discounts[] = $discount;
+            }
+        }
+
+        return $discounts;
+    }
+
+    public function addDiscount(Discount $discount): static
+    {
+        if (!in_array($discount, $this->discounts, true)) {
+            $this->discounts[] = $discount->value;
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param Discount[] $discounts
+     */
+    public function setDiscounts(array $discounts): static
+    {
+        $values = [];
+        foreach ($discounts as $discount) {
+            if (!$discount instanceof Discount) {
+                throw new InvalidArgumentException('Discount of unknown type given');
+            }
+            $values[] = $discount->value;
+        }
+        $this->discounts = $values;
 
         return $this;
     }
