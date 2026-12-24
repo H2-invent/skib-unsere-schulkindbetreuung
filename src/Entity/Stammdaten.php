@@ -1048,7 +1048,9 @@ class Stammdaten implements GroupSequenceProviderInterface
 
     public function addDiscount(Discount $discount): static
     {
-        $this->discounts[] = $discount->value;
+        if (!in_array($discount, $this->discounts, true)) {
+            $this->discounts[] = $discount->value;
+        }
 
         return $this;
     }
