@@ -11,11 +11,13 @@ namespace App\Form\Type;
 
 use App\Entity\Stadt;
 use App\Entity\Stammdaten;
+use App\Service\Berechnung\Discount;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -71,6 +73,24 @@ class LoerrachEltern extends AbstractType
         }
         if ($options['stadt']->getsettingsSozielHilfeEmpfanger()) {
             $builder->add('sozialhilfeEmpanger', CheckboxType::class, array('required' => $options['stadt']->getsettingsSozielHilfeEmpfangerRequired(), 'label' => 'Beziehen Sie Leistungen nach dem SGB II, SGB XII, AsylbLG, Wohngeld oder Jugendhilfe?'));
+        }
+        $availableDiscounts = [];
+        if ($options['stadt']->getSettingsFamilienpass()) {
+            $availableDiscounts[] = Discount::Familienpass;
+        }
+        if ($availableDiscounts !== []) {
+            $builder->add('discounts', EnumType::class, [
+                'class' => Discount::class,
+                'choices' => $availableDiscounts,
+                'choice_label' => static fn (Discount $discount): string => match ($discount) {
+                    Discount::Familienpass => 'Ich habe einen Familienpass',
+                },
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'label' => 'Ermäßigungen',
+                'translation_domain' => 'form',
+            ]);
         }
         if ($options['stadt']->getSettingGehaltsklassen()) {
             $builder->add('einkommen', ChoiceType::class, [

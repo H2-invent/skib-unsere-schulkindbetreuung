@@ -101,7 +101,7 @@ final class PreviewFixtureFactory
                 new FeeLine(2, 'Mittwoch', '12:15', '14:00', 'Mittagsbetreuung', 'Musterschule', 21.00),
                 new FeeLine(3, 'Donnerstag', '14:00', '17:00', 'Nachmittagsbetreuung', 'Musterschule', 42.00),
             ],
-            gesamt: 75.60,
+            gesamt: 60.48,
             summeDerPositionen: 84.00,
             einkommensklasse: 'Beispiel-Einkommensklasse 2',
             stichtag: new \DateTimeImmutable(),
@@ -117,6 +117,10 @@ final class PreviewFixtureFactory
             zeitraumVon: $von,
             zeitraumBis: $bis,
             schuljahr: $von->format('Y') . '/' . $bis->format('Y'),
+            vollpreis: 75.60,
+            ermaessigungen: [
+                'familienpass' => ['name' => 'Familienpass', 'amount' => 15.12],
+            ],
         );
     }
 

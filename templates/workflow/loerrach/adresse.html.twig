@@ -146,6 +146,13 @@
                             </div>
                         </div>
                     {% endif %}
+                    {% if form.discounts is defined %}
+                        <div class="row mt-2">
+                            <div class="col-sm-11">
+                                {{ form_row(form.discounts) }}
+                            </div>
+                        </div>
+                    {% endif %}
                     {% if  form.anzahlKindergeldempfanger is defined %}
                         <div class="row mt-2">
                             <div class="col-sm-11">

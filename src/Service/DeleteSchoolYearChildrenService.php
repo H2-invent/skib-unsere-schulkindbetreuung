@@ -25,6 +25,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * Permanently removes personal data belonging to the children of one school year.
  *
  * Zeitblock entities are deliberately only detached and are never removed.
+ *
+ * The remove* helpers are also used by ChildMergeService to delete duplicates and dissolved households.
  */
 final class DeleteSchoolYearChildrenService
 {
@@ -89,7 +91,7 @@ final class DeleteSchoolYearChildrenService
         });
     }
 
-    private function removeChildData(Kind $child): void
+    public function removeChildData(Kind $child): void
     {
         foreach ($child->getZeitblocks()->toArray() as $block) {
             $block->removeKind($child);
@@ -121,7 +123,7 @@ final class DeleteSchoolYearChildrenService
         }
     }
 
-    private function removeAutoBlockAssignment(Kind $child): void
+    public function removeAutoBlockAssignment(Kind $child): void
     {
         $assignment = $this->autoBlockAssignmentChildRepository->findOneBy(['kind' => $child]);
         if ($assignment !== null) {
@@ -131,7 +133,7 @@ final class DeleteSchoolYearChildrenService
         }
     }
 
-    private function removeParentData(Stammdaten $parent): void
+    public function removeParentData(Stammdaten $parent): void
     {
         $parentDataRepositories = [
             $this->rechnungRepository,

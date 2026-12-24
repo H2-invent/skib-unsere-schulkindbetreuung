@@ -305,6 +305,9 @@ class Stadt implements TranslatableInterface
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $settingsFerienSendGebuehrenbescheid = false;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $settingsFamilienpass = false;
+
     #[ORM\Column(nullable: true)]
     private ?bool $hideChildQuestions = null;
 
@@ -351,6 +354,9 @@ class Stadt implements TranslatableInterface
 
     #[ORM\Column(options: ['default' => false])]
     private ?bool $settingsFeatureLiveScoring = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private ?bool $settingsFeatureChildMerge = false;
 
     #[ORM\Column(options: ['default' => false])]
     private ?bool $settingsAlternativeRegistrationForm = false;
@@ -1484,6 +1490,18 @@ class Stadt implements TranslatableInterface
         return $this;
     }
 
+    public function getSettingsFamilienpass(): bool
+    {
+        return $this->settingsFamilienpass;
+    }
+
+    public function setSettingsFamilienpass(bool $settingsFamilienpass): self
+    {
+        $this->settingsFamilienpass = $settingsFamilienpass;
+
+        return $this;
+    }
+
     public function isHideChildQuestions(): ?bool
     {
         return $this->hideChildQuestions;
@@ -1684,6 +1702,18 @@ class Stadt implements TranslatableInterface
     public function setSettingsFeatureLiveScoring(bool $settingsFeatureLiveScoring): self
     {
         $this->settingsFeatureLiveScoring = $settingsFeatureLiveScoring;
+
+        return $this;
+    }
+
+    public function isSettingsFeatureChildMerge(): ?bool
+    {
+        return $this->settingsFeatureChildMerge;
+    }
+
+    public function setSettingsFeatureChildMerge(bool $settingsFeatureChildMerge): self
+    {
+        $this->settingsFeatureChildMerge = $settingsFeatureChildMerge;
 
         return $this;
     }

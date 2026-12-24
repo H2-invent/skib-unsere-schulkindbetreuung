@@ -49,7 +49,7 @@ class Betreuungskosten extends AbstractExtension
 
     public function getPreisforBetreuungWithoutBeworbenActual(Stammdaten $stammdaten, \DateTime $dateTime)
     {
-        return $this->berechnungsService->getGesamtPreisProStammdatenZeitpunk($stammdaten, $dateTime);
+        return $this->berechnungsService->getGesamtPreisProStammdatenZeitpunkt($stammdaten, $dateTime);
     }
 
 }
