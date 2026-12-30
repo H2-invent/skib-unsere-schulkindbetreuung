@@ -851,10 +851,7 @@ class Stammdaten implements GroupSequenceProviderInterface
         return $this;
     }
 
-    /**
-     * @return Collection|Kundennummern[]
-     */
-    public function getKundennummerForOrg($orgId)
+    public function getKundennummerForOrg($orgId): ?Kundennummern
     {
         $kn = $this->kundennummerns;
         foreach ($kn as $data) {
@@ -862,6 +859,8 @@ class Stammdaten implements GroupSequenceProviderInterface
                 return $data;
             }
         }
+
+        return null;
     }
 
     public function getKigaOfKids(): ?string

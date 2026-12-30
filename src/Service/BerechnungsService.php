@@ -16,7 +16,7 @@ class BerechnungsService
 
     public function __construct(
         private readonly ElternService $elternService,
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
     )
     {
     }
@@ -90,7 +90,7 @@ class BerechnungsService
     /**
      * Called by the city formulas.
      */
-    private function getBetragforKindBetreuung(Kind $kind, Stammdaten $eltern)
+    private function getBetragforKindBetreuung(Kind $kind, Stammdaten $eltern): float
     {
         $summe = 0;
         /** @var Zeitblock[] $blocks */
@@ -125,7 +125,7 @@ class BerechnungsService
             }
         }
 
-        return $summe;
+        return (float) $summe;
     }
 
     public function getGesamtPreisProStammdatenZeitpunkt(Stammdaten $stammdaten, \DateTime $dateTime)

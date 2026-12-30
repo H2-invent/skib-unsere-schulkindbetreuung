@@ -111,6 +111,8 @@ class StadtverwaltungController extends AbstractController
             $form->remove('settingsFeatureLateRegistrationFinishMail');
             $form->remove('settingsFeatureLiveScoring');
             $form->remove('settingsFeatureChildMerge');
+            $form->remove('settingsFeatureInfomaExport');
+            $form->remove('settingsFeatureFinanzplusExport');
             $form->remove('slug');
        }
 
